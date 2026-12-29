@@ -1,0 +1,768 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Sparkles from '../components/Sparkles.astro';
+import Wave from '../components/Wave.astro';
+import Ornament from '../components/Ornament.astro';
+import { evento } from '../config';
+---
+
+<Layout title="Notas">
+  <!-- ============ EN VIVO: escribir + mensajes que van apareciendo ============ -->
+  <section class="live">
+    <Sparkles count={24} seed={29} />
+    <div class="live-grid">
+      <div class="write">
+        <p class="live-badge"><span class="dot"></span> Libro de firmas</p>
+        <h1 class="live-title">Palabras<br /><span>para {evento.nombre}</span></h1>
+        <p class="live-sub">Un deseo, un consejo, un recuerdo… lo que salga del corazón.</p>
+
+        <form id="note-form" class="note-form" autocomplete="on">
+          <label class="field">
+            Tu nombre
+            <input id="name" name="name" type="text" required maxlength="60" placeholder="Ej: Tu prima Sofi" autocomplete="name" />
+          </label>
+          <label class="field">
+            Tu mensaje
+            <textarea id="message" name="message" required maxlength="500" placeholder={`Querida ${evento.nombre}…`}></textarea>
+          </label>
+          <div class="form-row">
+            <fieldset class="colors">
+              <legend>Tarjeta</legend>
+              <label title="Esmeralda"><input type="radio" name="color" value="esmeralda" checked /><span class="swatch esmeralda"></span></label>
+              <label title="Dorado"><input type="radio" name="color" value="dorado" /><span class="swatch dorado"></span></label>
+              <label title="Marfil"><input type="radio" name="color" value="crema" /><span class="swatch crema"></span></label>
+            </fieldset>
+            <p class="chars"><span id="chars">0</span>/500</p>
+          </div>
+          <button id="send" class="btn btn-gold btn-block" type="submit">
+            <svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>
+            Enviar mi nota
+          </button>
+        </form>
+      </div>
+
+      <div class="stage-wrap">
+        <div class="stage" id="stage" aria-live="polite">
+          <article class="big-note note-crema" id="stage-empty">
+            <p class="big-msg">Aquí aparecerán los mensajes que me dejen esta noche…</p>
+            <p class="big-name">— {evento.nombre}</p>
+          </article>
+        </div>
+        <div class="dots" id="stage-dots"></div>
+        <div class="new-banner" id="new-banner" hidden></div>
+      </div>
+    </div>
+    <a href="#muro" class="to-wall">Ver todos los mensajes ↓</a>
+  </section>
+
+  <!-- ============ MURO DE DESEOS ============ -->
+  <Wave fill="#fbf8f0" />
+  <section class="wall-sec" id="muro">
+    <Sparkles color="#3fa483" count={16} seed={31} />
+    <Ornament pos="tl" size={150} />
+    <Ornament pos="br" size={150} />
+    <header class="wall-head">
+      <p class="wall-kicker">Muro de deseos</p>
+      <h2 class="wall-title">Con cariño para {evento.nombre}</h2>
+      <p class="wall-count" id="count">&nbsp;</p>
+    </header>
+    <div id="notes" class="wall"></div>
+  </section>
+</Layout>
+
+<script>
+  import { supabase, warnIfNotConfigured, type Note } from '../lib/supabase';
+  import { el, getSavedName, saveName, timeAgo, toast } from '../lib/ui';
+
+  const STAGE_MS = 6500;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const form = document.getElementById('note-form') as HTMLFormElement;
+  const nameInput = document.getElementById('name') as HTMLInputElement;
+  const msgInput = document.getElementById('message') as HTMLTextAreaElement;
+  const chars = document.getElementById('chars')!;
+  const sendBtn = document.getElementById('send') as HTMLButtonElement;
+  const wall = document.getElementById('notes')!;
+  const countEl = document.getElementById('count')!;
+  const stage = document.getElementById('stage')!;
+  const stageDots = document.getElementById('stage-dots')!;
+  const banner = document.getElementById('new-banner')!;
+
+  const notes: Note[] = [];
+  const seen = new Set<string>();
+
+  nameInput.value = getSavedName();
+  msgInput.addEventListener('input', () => (chars.textContent = String(msgInput.value.length)));
+
+  function updateCount() {
+    countEl.textContent = notes.length === 1 ? '1 mensaje' : `${notes.length} mensajes`;
+  }
+
+  // =========================================================
+  //  ESCENARIO: un mensaje grande a la vez, cambia solo
+  // =========================================================
+  const priority: Note[] = [];
+  let cursor = -1;
+  let timer = 0;
+
+  function showOnStage() {
+    let n = priority.shift();
+    const fresh = Boolean(n);
+    if (!n) {
+      if (!notes.length) return;
+      cursor = (cursor + 1) % notes.length;
+      n = notes[cursor];
+    } else {
+      cursor = notes.indexOf(n);
+    }
+
+    const card = el('article', `big-note note-${n.color}`);
+    const msg = n.message.length > 260 ? n.message.slice(0, 257) + '…' : n.message;
+    card.appendChild(el('p', 'big-msg', msg));
+    card.appendChild(el('p', 'big-name', `— ${n.name}`));
+    if (fresh) {
+      card.appendChild(el('span', 'ribbon', '¡Nueva!'));
+      card.classList.add('fresh');
+    }
+    card.style.setProperty('--r', `${(Math.random() * 4 - 2).toFixed(1)}deg`);
+
+    stage.querySelectorAll('.big-note').forEach((old) => {
+      old.classList.add('out');
+      setTimeout(() => old.remove(), 900);
+    });
+    stage.appendChild(card);
+    requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('in')));
+    renderDots();
+  }
+
+  function renderDots() {
+    const max = Math.min(notes.length, 8);
+    stageDots.replaceChildren(
+      ...Array.from({ length: max }, (_, i) => el('span', i === cursor % max ? 'on' : '')),
+    );
+  }
+
+  function startStage() {
+    clearInterval(timer);
+    showOnStage();
+    if (!reduced) timer = window.setInterval(showOnStage, STAGE_MS);
+  }
+
+  function announce(n: Note) {
+    banner.textContent = `💌 Nuevo mensaje de ${n.name}`;
+    banner.hidden = false;
+    banner.classList.remove('show');
+    void banner.offsetWidth;
+    banner.classList.add('show');
+    setTimeout(() => (banner.hidden = true), 4200);
+  }
+
+  // =========================================================
+  //  MURO
+  // =========================================================
+  function card(n: Note, i: number) {
+    const article = el('article', `note note-${n.color}`);
+    article.style.setProperty('--r', `${((i * 37) % 7) - 3}deg`);
+    article.style.setProperty('--d', `${Math.min(i, 12) * 60}ms`);
+    article.appendChild(el('span', 'pin'));
+    article.appendChild(el('p', 'note-msg', n.message));
+    const foot = el('footer');
+    foot.appendChild(el('span', 'note-name', `— ${n.name}`));
+    const time = el('time', 'note-time', timeAgo(n.created_at));
+    time.dateTime = n.created_at;
+    foot.appendChild(time);
+    article.appendChild(foot);
+    return article;
+  }
+
+  // Aparición escalonada al entrar en pantalla
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      }
+    },
+    { threshold: 0.1 },
+  );
+
+  function add(n: Note, isNew = false) {
+    if (seen.has(n.id)) return;
+    seen.add(n.id);
+    wall.querySelector('.empty')?.remove();
+    if (isNew) {
+      notes.unshift(n);
+      const c = card(n, 0);
+      c.classList.add('in', 'pop');
+      wall.prepend(c);
+      priority.push(n);
+      announce(n);
+      startStage();
+    } else {
+      notes.push(n);
+      const c = card(n, notes.length - 1);
+      wall.appendChild(c);
+      io.observe(c);
+    }
+    updateCount();
+  }
+
+  async function load() {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('notes')
+      .select('id, created_at, name, message, color')
+      .order('created_at', { ascending: false })
+      .limit(300);
+    if (error) return toast('No se pudieron cargar las notas', 'error');
+    (data as Note[]).forEach((n) => add(n));
+    if (!data?.length) wall.appendChild(el('p', 'empty', 'Sé la primera persona en dejar una nota 💛'));
+    startStage();
+  }
+
+  // =========================================================
+  //  ENVIAR
+  // =========================================================
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!supabase) return;
+    const name = nameInput.value.trim();
+    const message = msgInput.value.trim();
+    if (!name || !message) return;
+    const color = (new FormData(form).get('color') as Note['color']) ?? 'esmeralda';
+
+    sendBtn.disabled = true;
+    const label = sendBtn.innerHTML;
+    sendBtn.innerHTML = '<span class="spinner"></span> Enviando…';
+    const { data, error } = await supabase
+      .from('notes')
+      .insert({ name, message, color })
+      .select('id, created_at, name, message, color')
+      .single();
+    sendBtn.disabled = false;
+    sendBtn.innerHTML = label;
+
+    if (error) return toast('No se pudo enviar. Intenta de nuevo.', 'error');
+    saveName(name);
+    add(data as Note, true);
+    msgInput.value = '';
+    chars.textContent = '0';
+    form.classList.add('sent');
+    setTimeout(() => form.classList.remove('sent'), 900);
+    toast('¡Gracias por tus palabras! 💚');
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearInterval(timer);
+    else if (notes.length) startStage();
+  });
+
+  if (!supabase) {
+    warnIfNotConfigured(wall);
+    sendBtn.disabled = true;
+  } else {
+    load();
+    supabase
+      .channel('notes-feed')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notes' }, (payload) =>
+        add(payload.new as Note, true),
+      )
+      .subscribe();
+  }
+</script>
+
+<style>
+  /* ================= EN VIVO ================= */
+  .live {
+    position: relative;
+    min-height: 100svh;
+    padding: 120px 20px 110px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background:
+      radial-gradient(ellipse at 75% 45%, rgba(236, 213, 148, 0.2), transparent 55%),
+      radial-gradient(ellipse at 0% 100%, rgba(63, 164, 131, 0.3), transparent 50%),
+      linear-gradient(180deg, #041f17, #0b3d2e 70%, #0f5240);
+    overflow: hidden;
+  }
+  .live-grid {
+    position: relative;
+    z-index: 1;
+    width: min(1200px, 100%);
+    margin: 0 auto;
+    display: grid;
+    gap: 36px;
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    .live-grid {
+      grid-template-columns: 440px 1fr;
+      gap: 64px;
+    }
+  }
+  .write {
+    text-align: center;
+  }
+  @media (min-width: 960px) {
+    .write {
+      text-align: left;
+    }
+  }
+  .live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 175, 90, 0.6);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+    margin: 0 0 14px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: live 1.8s infinite;
+  }
+  @keyframes live {
+    0% {
+      box-shadow: 0 0 0 0 rgba(212, 175, 90, 0.7);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 10px rgba(212, 175, 90, 0);
+    }
+  }
+  .live-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: var(--cream);
+  }
+  .live-title span {
+    display: inline-block;
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: 1.3em;
+    letter-spacing: 0;
+    background: var(--gold-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding: 0.12em 0.15em 0;
+  }
+  .live-sub {
+    color: var(--text-dim);
+    margin: 10px 0 22px;
+  }
+  .note-form {
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 22px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(212, 175, 90, 0.4);
+    backdrop-filter: blur(6px);
+    text-align: left;
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s;
+  }
+  @media (min-width: 960px) {
+    .note-form {
+      margin: 0;
+    }
+  }
+  .note-form.sent {
+    transform: scale(0.98);
+    box-shadow: 0 0 0 3px rgba(212, 175, 90, 0.6);
+  }
+  .note-form textarea {
+    min-height: 110px;
+  }
+  .form-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: -4px 0 16px;
+  }
+  .chars {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    margin: 0;
+  }
+  .colors {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .colors legend {
+    float: left;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+    margin-right: 4px;
+  }
+  .colors label {
+    cursor: pointer;
+  }
+  .colors input {
+    position: absolute;
+    opacity: 0;
+  }
+  .swatch {
+    display: block;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s;
+  }
+  .colors input:checked + .swatch {
+    border-color: var(--gold-light);
+    transform: scale(1.18);
+    box-shadow: 0 0 0 3px rgba(212, 175, 90, 0.35);
+  }
+  .colors input:focus-visible + .swatch {
+    outline: 2px solid var(--gold-light);
+    outline-offset: 3px;
+  }
+  .swatch.esmeralda {
+    background: linear-gradient(135deg, #1d8a6a, #0b3d2e);
+  }
+  .swatch.dorado {
+    background: var(--gold-gradient);
+  }
+  .swatch.crema {
+    background: var(--cream);
+  }
+
+  /* Escenario */
+  .stage-wrap {
+    position: relative;
+  }
+  .stage {
+    position: relative;
+    min-height: clamp(320px, 52vh, 520px);
+    display: grid;
+    place-items: center;
+  }
+  .stage :global(.big-note) {
+    --r: 0deg;
+    grid-area: 1 / 1;
+    position: relative;
+    width: min(100%, 620px);
+    padding: clamp(30px, 5vw, 56px) clamp(26px, 5vw, 60px) clamp(24px, 4vw, 40px);
+    border-radius: 26px;
+    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.45);
+    transform: rotate(var(--r));
+    opacity: 1;
+    transition:
+      opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 0.9s ease;
+  }
+  .stage :global(.big-note:not(.in):not(#stage-empty)) {
+    opacity: 0;
+    transform: translateY(40px) rotate(calc(var(--r) - 4deg)) scale(0.96);
+    filter: blur(6px);
+  }
+  .stage :global(.big-note.out) {
+    opacity: 0;
+    transform: translateY(-30px) rotate(calc(var(--r) + 3deg)) scale(0.97);
+    filter: blur(6px);
+  }
+  .stage :global(.big-note::before) {
+    content: '“';
+    position: absolute;
+    top: -0.15em;
+    left: 0.25em;
+    font-family: var(--font-serif);
+    font-size: clamp(6rem, 12vw, 9rem);
+    line-height: 1;
+    opacity: 0.25;
+  }
+  .stage :global(.big-msg) {
+    position: relative;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: clamp(1.4rem, 2.8vw, 2.1rem);
+    line-height: 1.4;
+    margin: 0 0 18px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .stage :global(.big-name) {
+    font-family: var(--font-script);
+    font-size: clamp(1.8rem, 3vw, 2.4rem);
+    margin: 0;
+    text-align: right;
+  }
+  .stage :global(.ribbon) {
+    position: absolute;
+    top: 22px;
+    right: -10px;
+    padding: 6px 14px;
+    background: var(--gold-gradient);
+    color: var(--emerald-950);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    border-radius: 4px 0 0 4px;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  }
+  .stage :global(.big-note.fresh.in) {
+    animation: glow 1.6s ease-out 0.5s;
+  }
+  @keyframes glow {
+    from {
+      box-shadow: 0 0 0 0 rgba(236, 213, 148, 0.9), 0 40px 80px rgba(0, 0, 0, 0.45);
+    }
+    to {
+      box-shadow: 0 0 0 40px rgba(236, 213, 148, 0), 0 40px 80px rgba(0, 0, 0, 0.45);
+    }
+  }
+  .dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 22px;
+  }
+  .dots :global(span) {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    background: rgba(236, 213, 148, 0.35);
+    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), background 0.5s;
+  }
+  .dots :global(span.on) {
+    width: 26px;
+    background: var(--gold);
+  }
+  .new-banner {
+    position: absolute;
+    left: 50%;
+    bottom: -14px;
+    transform: translate(-50%, 20px);
+    padding: 10px 22px;
+    border-radius: 999px;
+    background: var(--cream);
+    color: var(--emerald-900);
+    font-weight: 500;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+    opacity: 0;
+    z-index: 5;
+  }
+  .new-banner:global(.show) {
+    animation: banner 4.2s ease forwards;
+  }
+  @keyframes banner {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 20px);
+    }
+    10%,
+    85% {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+    }
+  }
+  .to-wall {
+    position: relative;
+    z-index: 1;
+    align-self: center;
+    margin-top: 34px;
+    color: var(--gold-light);
+    text-decoration: none;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* Colores de tarjeta (escenario y muro) */
+  :global(.note-esmeralda) {
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(236, 213, 148, 0.2), transparent 60%),
+      linear-gradient(160deg, #1d8a6a, #0b3d2e);
+    border: 1px solid rgba(212, 175, 90, 0.5);
+    color: var(--cream);
+  }
+  :global(.note-dorado) {
+    background: linear-gradient(160deg, #fbeec4, #e2c376 55%, #c9a14b);
+    color: var(--emerald-950);
+  }
+  :global(.note-crema) {
+    background: linear-gradient(160deg, #fffdf8, #f3ead2);
+    border: 1px solid rgba(212, 175, 90, 0.5);
+    color: var(--ink);
+  }
+
+  /* ================= MURO ================= */
+  .wall-sec {
+    position: relative;
+    padding: clamp(50px, 7vw, 90px) clamp(16px, 4vw, 48px) clamp(80px, 10vw, 130px);
+    background:
+      radial-gradient(ellipse at 10% 0%, rgba(63, 164, 131, 0.1), transparent 45%),
+      radial-gradient(ellipse at 90% 100%, rgba(212, 175, 90, 0.14), transparent 45%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 22 l2 6 -2 6 -2 -6z M22 28 l6 -2 6 2 -6 2z' fill='%23d4af5a' opacity='.18'/%3E%3C/svg%3E"),
+      var(--ivory);
+    overflow-x: clip;
+  }
+  .wall-head {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    margin-bottom: clamp(30px, 5vw, 56px);
+  }
+  .wall-kicker {
+    font-family: var(--font-display);
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    font-size: clamp(0.8rem, 1.5vw, 0.95rem);
+    color: var(--gold-dark);
+    margin: 0;
+  }
+  .wall-title {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: clamp(2.8rem, 7vw, 5rem);
+    line-height: 1.1;
+    background: linear-gradient(120deg, #8a6a2a, #c9a14b 40%, #a8823a 60%, #d4af5a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding: 0 0.15em;
+  }
+  .wall-count {
+    color: var(--emerald-700);
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+    margin: 4px 0 0;
+  }
+  .wall {
+    position: relative;
+    z-index: 1;
+    width: min(1240px, 100%);
+    margin: 0 auto;
+    columns: 1;
+    column-gap: 22px;
+  }
+  @media (min-width: 640px) {
+    .wall {
+      columns: 2;
+    }
+  }
+  @media (min-width: 980px) {
+    .wall {
+      columns: 3;
+    }
+  }
+  @media (min-width: 1320px) {
+    .wall {
+      columns: 4;
+    }
+  }
+  .wall :global(.note) {
+    --r: 0deg;
+    --d: 0ms;
+    position: relative;
+    break-inside: avoid;
+    margin: 0 0 22px;
+    padding: 28px 22px 16px;
+    border-radius: 18px;
+    box-shadow: 0 14px 34px rgba(11, 61, 46, 0.16);
+    transform: rotate(var(--r));
+    opacity: 0;
+    translate: 0 30px;
+    transition:
+      opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d),
+      translate 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d),
+      transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.5s;
+  }
+  .wall :global(.note.in) {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .wall :global(.note:hover) {
+    transform: rotate(0deg) scale(1.03);
+    box-shadow: 0 24px 50px rgba(11, 61, 46, 0.25);
+    z-index: 2;
+  }
+  .wall :global(.pin) {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff6d8, #d4af5a 50%, #8a6a2a);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+  }
+  .wall :global(.note-msg) {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    line-height: 1.45;
+    margin: 0 0 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .wall :global(footer) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 0.82rem;
+  }
+  .wall :global(.note-name) {
+    font-family: var(--font-script);
+    font-size: 1.5rem;
+  }
+  .wall :global(.note-time) {
+    opacity: 0.7;
+    white-space: nowrap;
+  }
+  .wall :global(.note.pop) {
+    animation: pop 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  }
+  @keyframes pop {
+    0% {
+      transform: scale(0.3) rotate(-10deg);
+      opacity: 0;
+      box-shadow: 0 0 0 0 rgba(212, 175, 90, 0.9);
+    }
+    60% {
+      transform: scale(1.05) rotate(2deg);
+      opacity: 1;
+    }
+    100% {
+      box-shadow: 0 0 0 26px rgba(212, 175, 90, 0);
+    }
+  }
+  .wall :global(.empty),
+  .wall :global(.notice) {
+    column-span: all;
+    text-align: center;
+    color: var(--emerald-700);
+  }
+</style>

@@ -1,0 +1,30 @@
+---
+// Unas pocas mariposas que vuelan al azar por todo el sitio, encima del contenido
+// pero sin bloquear toques ni clics.
+---
+
+<canvas id="floaters" class="floaters" aria-hidden="true"></canvas>
+
+<script>
+  import { createSwarm } from '../lib/swarm';
+
+  const canvas = document.getElementById('floaters') as HTMLCanvasElement;
+  createSwarm({
+    canvas,
+    free: window.innerWidth < 600 ? 4 : 7,
+    freeSize: (w) => (w < 600 ? 11 : 14),
+    pointerTarget: window,
+    alpha: 0.92,
+  });
+</script>
+
+<style>
+  .floaters {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 45;
+  }
+</style>

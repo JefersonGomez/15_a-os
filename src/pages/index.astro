@@ -1,0 +1,982 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Cover from '../components/Cover.astro';
+import Ornament from '../components/Ornament.astro';
+import Icon from '../components/Icon.astro';
+import Tiara from '../components/Tiara.astro';
+import Sparkles from '../components/Sparkles.astro';
+import Wave from '../components/Wave.astro';
+import { evento } from '../config';
+import { anio, dia, diaSemana, nombreMes, horaTexto, celdasCalendario } from '../lib/fecha';
+
+const celdas = celdasCalendario();
+const semana = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const mapa =
+  evento.lugar.mapa || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(evento.lugar.nombre)}`;
+
+const IVORY = '#fbf8f0';
+const EMERALD = '#0b3d2e';
+---
+
+<Layout>
+  <Cover />
+
+  <main id="invitacion">
+    <!-- ============ Bienvenida ============ -->
+    <Wave fill={IVORY} />
+    <section class="sec ivory welcome-sec">
+      <Sparkles color="#3fa483" count={16} seed={3} />
+      <Ornament pos="tl" size={150} />
+      <Ornament pos="br" size={150} />
+      <div class="wrap welcome-grid">
+        <div class="oval-wrap reveal">
+          <div class="oval"><div class="oval-inner"><Tiara /></div></div>
+          <span class="oval-ring"></span>
+        </div>
+        <div class="welcome-text">
+          <p class="eyebrow reveal">Por mis quince años de</p>
+          <h2 class="big-name reveal">{evento.nombre}</h2>
+          <p class="last-name reveal">{evento.apellido}</p>
+          <div class="heart-rule reveal"><span></span><Icon name="corazon" size={20} /><span></span></div>
+          {evento.bienvenida.map((p) => <p class="welcome-p reveal">{p}</p>)}
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Mi historia (collage de fondo) ============ -->
+    <Wave fill="#082e23" flip />
+    <section class="story" id="historia">
+      <Sparkles count={18} seed={13} />
+      <div class="story-inner reveal">
+        <p class="eyebrow light">Mi historia</p>
+        <h2 class="script-title light">De niña a quinceañera</h2>
+        <p class="story-p">Quince años de sonrisas, travesuras y sueños. Cada foto guarda un pedacito de quien soy hoy.</p>
+        <button class="btn btn-glass" type="button" id="open-collage">Ver mi collage</button>
+      </div>
+    </section>
+
+    <dialog id="collage-dlg" class="collage-dlg" aria-label="Collage de fotos">
+      <button class="dlg-close" type="button" aria-label="Cerrar">✕</button>
+      <picture>
+        <source srcset="/collage-eva.webp" type="image/webp" />
+        <img src="/collage-eva.jpg" alt={`Collage de fotos de ${evento.nombre}, de niña a sus quince años`} width="1400" height="1680" loading="lazy" />
+      </picture>
+    </dialog>
+
+    <!-- ============ El gran día ============ -->
+    <Wave fill={EMERALD} flip />
+    <section class="sec emerald day-sec" id="gran-dia">
+      <Sparkles count={22} seed={7} />
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="eyebrow light">Save the date</p>
+          <h2 class="script-title light">El gran día</h2>
+        </header>
+
+        <div class="info-row">
+          <article class="info-card reveal">
+            <Icon name="calendario" size={40} />
+            <p class="info-label">Fecha</p>
+            <p class="info-main">{diaSemana}</p>
+            <p class="info-big">{String(dia).padStart(2, '0')}</p>
+            <p class="info-main">de {nombreMes}</p>
+          </article>
+          <article class="info-card reveal" style="transition-delay:.12s">
+            <Icon name="reloj" size={40} />
+            <p class="info-label">Hora</p>
+            <p class="info-big hour">{horaTexto}</p>
+            <p class="info-main">{anio}</p>
+          </article>
+          <article class="info-card reveal" style="transition-delay:.24s">
+            <Icon name="ubicacion" size={40} />
+            <p class="info-label">Lugar</p>
+            <p class="info-script">{evento.lugar.nombre}</p>
+            <a class="chip" href={mapa} target="_blank" rel="noopener">Ver en el mapa →</a>
+          </article>
+        </div>
+
+        <div class="day-bottom">
+          <div class="countdown reveal">
+            <p class="script-title light small">Solo faltan</p>
+            <div class="cd" id="countdown" data-iso={evento.fechaISO}>
+              <div><strong data-u="d">00</strong><span>días</span></div>
+              <div><strong data-u="h">00</strong><span>horas</span></div>
+              <div><strong data-u="m">00</strong><span>min</span></div>
+              <div><strong data-u="s">00</strong><span>seg</span></div>
+            </div>
+            <p class="cd-done" id="cd-done" hidden>¡Hoy es la gran noche!</p>
+          </div>
+
+          <div class="calendar reveal">
+            <p class="cal-month">{nombreMes} {anio}</p>
+            <div class="cal">
+              {semana.map((d) => <span class="cal-h">{d}</span>)}
+              {
+                celdas.map((c) => (
+                  <span class:list={['cal-d', { hoy: c === dia }]}>
+                    {c === dia && <Icon name="corazon" size={36} class="cal-heart" />}
+                    <b>{c ?? ''}</b>
+                  </span>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Comparte la noche ============ -->
+    <Wave fill={IVORY} />
+    <section class="sec ivory share-sec">
+      <Sparkles color="#3fa483" count={14} seed={11} />
+      <Ornament pos="tr" size={140} />
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="eyebrow">Durante la fiesta</p>
+          <h2 class="script-title">Comparte la noche</h2>
+          <p class="sec-sub">Escanea el código QR de tu mesa, sube tus fotos y déjame unas palabras. Todo aparece aquí en vivo.</p>
+        </header>
+
+        <div class="share-grid">
+          <a class="feature reveal" href="/galeria">
+            <div class="mosaic" id="mosaic">
+              {Array.from({ length: 6 }, () => <span class="ph"><Icon name="camara" size={26} /></span>)}
+            </div>
+            <div class="feature-body">
+              <h3>Galería de fotos</h3>
+              <p id="photo-count">Sé el primero en compartir un momento.</p>
+              <span class="btn btn-gold">Subir y ver fotos</span>
+            </div>
+          </a>
+
+          <a class="feature reveal" href="/notas" style="transition-delay:.12s">
+            <div class="notes-preview" id="notes-preview">
+              <blockquote class="mini-note">
+                <p>Aquí aparecerán los mensajes que me dejen esta noche…</p>
+                <cite>— Con cariño</cite>
+              </blockquote>
+            </div>
+            <div class="feature-body">
+              <h3>Libro de firmas</h3>
+              <p>Un deseo, un consejo o un recuerdo para mí.</p>
+              <span class="btn btn-emerald">Dejar una nota</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ La invitación ============ -->
+    <Wave fill={EMERALD} flip />
+    <section class="sec emerald card-sec">
+      <Sparkles count={18} seed={19} />
+      <div class="wrap card-grid">
+        <figure class="invite reveal">
+          <img src="/invitacion.jpg" alt={`Invitación a los XV años de ${evento.nombre} ${evento.apellido}`} loading="lazy" width="1054" height="1492" />
+        </figure>
+        <div class="card-text">
+          <Icon name="corazon" size={30} class="gold reveal" />
+          <p class="quote reveal">“{evento.cita}”</p>
+          <p class="quote-sign script reveal">{evento.nombre}</p>
+          <a class="btn btn-outline reveal" href="/invitacion.jpg" download={`Invitacion XV ${evento.nombre}.jpg`}>
+            <svg viewBox="0 0 24 24"><path d="M11 4h2v9l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13zM5 18h14v2H5z" /></svg>
+            Descargar invitación
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Cierre ============ -->
+    <Wave fill={IVORY} />
+    <section class="closing ivory">
+      <Sparkles color="#3fa483" count={12} seed={23} />
+      <canvas id="closing-canvas" aria-hidden="true"></canvas>
+      <div class="closing-text">
+        <p class="eyebrow">Gracias por acompañarme</p>
+        <p class="script closing-thanks">¡Te espero!</p>
+        {evento.hashtag && <p class="closing-tag">{evento.hashtag}</p>}
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  import { createSwarm, heartPoints } from '../lib/swarm';
+  import { supabase, photoUrl, type Photo, type Note } from '../lib/supabase';
+  import { el } from '../lib/ui';
+
+  // ---------- Collage ----------
+  const dlg = document.getElementById('collage-dlg') as HTMLDialogElement;
+  document.getElementById('open-collage')!.addEventListener('click', () => dlg.showModal());
+  dlg.querySelector('.dlg-close')!.addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) dlg.close();
+  });
+
+  // ---------- Cuenta regresiva ----------
+  const cd = document.getElementById('countdown')!;
+  const target = new Date(cd.dataset.iso!).getTime();
+  const units = Object.fromEntries([...cd.querySelectorAll<HTMLElement>('[data-u]')].map((e) => [e.dataset.u, e]));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  function tick() {
+    const diff = Math.max(0, target - Date.now());
+    const s = Math.floor(diff / 1000);
+    units.d.textContent = pad(Math.floor(s / 86400));
+    units.h.textContent = pad(Math.floor((s % 86400) / 3600));
+    units.m.textContent = pad(Math.floor((s % 3600) / 60));
+    units.s.textContent = pad(s % 60);
+    if (diff === 0) document.getElementById('cd-done')!.hidden = false;
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  // ---------- Aparición al hacer scroll ----------
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      }
+    },
+    { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },
+  );
+  document.querySelectorAll('.reveal').forEach((n) => io.observe(n));
+
+  // ---------- Fotos y notas en vivo ----------
+  const mosaic = document.getElementById('mosaic')!;
+  const photoCount = document.getElementById('photo-count')!;
+  const notesBox = document.getElementById('notes-preview')!;
+
+  async function loadPhotos() {
+    if (!supabase) return;
+    const { data, count } = await supabase
+      .from('photos')
+      .select('id, created_at, path, uploader', { count: 'exact' })
+      .order('created_at', { ascending: false })
+      .limit(6);
+    const photos = (data ?? []) as Photo[];
+    if (!photos.length) return;
+    mosaic.replaceChildren(
+      ...photos.map((p) => {
+        const img = el('img');
+        img.src = photoUrl(p.path);
+        img.alt = '';
+        img.loading = 'lazy';
+        return img;
+      }),
+    );
+    for (let i = photos.length; i < 6; i++) mosaic.appendChild(el('span', 'ph'));
+    if (count) photoCount.textContent = count === 1 ? '1 momento compartido' : `${count} momentos compartidos`;
+  }
+
+  async function loadNotes() {
+    if (!supabase) return;
+    const { data } = await supabase
+      .from('notes')
+      .select('id, created_at, name, message, color')
+      .order('created_at', { ascending: false })
+      .limit(2);
+    const notes = (data ?? []) as Note[];
+    if (!notes.length) return;
+    notesBox.replaceChildren(
+      ...notes.map((n) => {
+        const q = el('blockquote', `mini-note mini-${n.color}`);
+        q.appendChild(el('p', '', n.message.length > 140 ? n.message.slice(0, 137) + '…' : n.message));
+        q.appendChild(el('cite', '', `— ${n.name}`));
+        return q;
+      }),
+    );
+  }
+
+  loadPhotos();
+  loadNotes();
+  supabase
+    ?.channel('home-live')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos' }, loadPhotos)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notes' }, loadNotes)
+    .subscribe();
+
+  // ---------- Mariposas del cierre: corazón ----------
+  const closing = document.getElementById('closing-canvas') as HTMLCanvasElement;
+  createSwarm({
+    canvas: closing,
+    pointerTarget: closing.parentElement,
+    free: 4,
+    maxDelay: 1.8,
+    size: (w) => (w < 600 ? 7 : 9),
+    freeSize: (w) => (w < 600 ? 11 : 14),
+    targets: (w, h) => heartPoints(w / 2, h / 2 + 10, Math.min(w * 0.9, h) / 30, w < 600 ? 36 : 44),
+  });
+</script>
+
+<style>
+  :global(body) {
+    --gold-deep: linear-gradient(120deg, #8a6a2a 0%, #c9a14b 40%, #a8823a 60%, #d4af5a 100%);
+  }
+
+  main {
+    overflow-x: clip;
+  }
+  .sec,
+  .closing {
+    overflow-x: clip;
+  }
+
+  /* ---------- Secciones ---------- */
+  .sec {
+    position: relative;
+    padding: clamp(64px, 9vw, 120px) 0 clamp(90px, 11vw, 150px);
+  }
+  .wrap {
+    position: relative;
+    z-index: 1;
+    width: min(1180px, 100%);
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+  .ivory {
+    background-color: var(--ivory);
+    background-image:
+      radial-gradient(ellipse at 15% 0%, rgba(63, 164, 131, 0.1), transparent 45%),
+      radial-gradient(ellipse at 90% 100%, rgba(212, 175, 90, 0.14), transparent 45%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 22 l2 6 -2 6 -2 -6z M22 28 l6 -2 6 2 -6 2z' fill='%23d4af5a' opacity='.18'/%3E%3C/svg%3E");
+    color: var(--emerald-800);
+  }
+  .emerald {
+    background-color: var(--emerald-800);
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(236, 213, 148, 0.16), transparent 55%),
+      radial-gradient(ellipse at 100% 100%, rgba(63, 164, 131, 0.3), transparent 50%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cpath d='M40 0 L80 40 L40 80 L0 40Z' fill='none' stroke='%23d4af5a' stroke-opacity='.07'/%3E%3Ccircle cx='40' cy='40' r='1.5' fill='%23ecd594' fill-opacity='.25'/%3E%3C/svg%3E");
+    color: var(--cream);
+  }
+
+  .sec-head {
+    text-align: center;
+    margin-bottom: clamp(32px, 5vw, 56px);
+  }
+  .eyebrow {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.35em;
+    font-size: clamp(0.8rem, 1.6vw, 1rem);
+    color: var(--gold-dark);
+    margin: 0 0 6px;
+  }
+  .eyebrow.light {
+    color: var(--gold-light);
+  }
+  .script-title {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: clamp(3rem, 7vw, 5rem);
+    line-height: 1.05;
+    margin: 0;
+    background: var(--gold-deep);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding: 0 0.15em;
+  }
+  .script-title.light {
+    background: var(--gold-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .script-title.small {
+    font-size: clamp(2.4rem, 5vw, 3.4rem);
+  }
+  .sec-sub {
+    max-width: 46ch;
+    margin: 12px auto 0;
+    color: #4e6b60;
+    font-size: clamp(1rem, 1.6vw, 1.12rem);
+  }
+  .script {
+    font-family: var(--font-script);
+  }
+
+  /* ---------- Bienvenida ---------- */
+  .welcome-grid {
+    display: grid;
+    gap: 36px;
+    align-items: center;
+    text-align: center;
+  }
+  @media (min-width: 860px) {
+    .welcome-grid {
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 72px;
+      text-align: left;
+    }
+  }
+  .oval-wrap {
+    position: relative;
+    width: min(340px, 76vw);
+    aspect-ratio: 3 / 4;
+    margin: 0 auto;
+  }
+  .oval {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    padding: 10px;
+    border: 1.5px solid var(--gold);
+    background: var(--ivory);
+    box-shadow: 0 30px 60px rgba(11, 61, 46, 0.25);
+  }
+  .oval-ring {
+    position: absolute;
+    inset: -16px;
+    border-radius: 50%;
+    border: 1px dashed rgba(212, 175, 90, 0.6);
+    animation: spin-slow 60s linear infinite;
+  }
+  @keyframes spin-slow {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .oval-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(ellipse at 50% 35%, rgba(236, 213, 148, 0.35), transparent 60%),
+      linear-gradient(170deg, #1d8a6a, #082e23);
+    box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.4);
+  }
+  .big-name {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: clamp(3.8rem, 10vw, 7rem);
+    line-height: 1;
+    margin: 0;
+    background: var(--gold-deep);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding: 0.05em 0.15em 0 0;
+  }
+  .last-name {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.5em;
+    font-size: clamp(1rem, 2.2vw, 1.4rem);
+    color: var(--emerald-700);
+    margin: 0 0 4px;
+  }
+  .heart-rule {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--gold-dark);
+    max-width: 360px;
+    margin: 18px auto 22px;
+  }
+  @media (min-width: 860px) {
+    .heart-rule {
+      margin-left: 0;
+    }
+  }
+  .heart-rule span {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .welcome-p {
+    font-family: var(--font-serif);
+    font-size: clamp(1.2rem, 2vw, 1.45rem);
+    line-height: 1.6;
+    color: var(--ink);
+    max-width: 40ch;
+    margin: 0 auto 14px;
+  }
+  @media (min-width: 860px) {
+    .welcome-p {
+      margin-left: 0;
+    }
+  }
+
+  /* ---------- Mi historia ---------- */
+  .story {
+    position: relative;
+    min-height: clamp(520px, 85vh, 820px);
+    display: grid;
+    place-items: center;
+    padding: clamp(90px, 12vw, 160px) 20px;
+    text-align: center;
+    color: var(--cream);
+    background-color: #082e23;
+    background-image:
+      radial-gradient(ellipse at center, rgba(4, 31, 23, 0.35), rgba(4, 31, 23, 0.85) 75%),
+      linear-gradient(180deg, rgba(8, 46, 35, 0.55), rgba(11, 61, 46, 0.7)),
+      image-set(url('/collage-eva.webp') type('image/webp'), url('/collage-eva.jpg') type('image/jpeg'));
+    background-size: cover, cover, cover;
+    background-position: center, center, center 35%;
+    background-blend-mode: normal, normal, luminosity;
+    overflow: hidden;
+  }
+  @media (min-width: 900px) and (hover: hover) {
+    .story {
+      background-attachment: scroll, scroll, fixed; /* efecto parallax */
+    }
+  }
+  .story-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 640px;
+    padding: clamp(28px, 5vw, 52px) clamp(20px, 5vw, 56px);
+    border: 1px solid rgba(212, 175, 90, 0.55);
+    outline: 1px solid rgba(212, 175, 90, 0.3);
+    outline-offset: 8px;
+    background: rgba(4, 31, 23, 0.45);
+    backdrop-filter: blur(3px);
+  }
+  .story-p {
+    font-family: var(--font-serif);
+    font-size: clamp(1.2rem, 2.2vw, 1.5rem);
+    color: var(--cream-dim);
+    margin: 14px auto 24px;
+    max-width: 34ch;
+  }
+  .btn-glass {
+    color: var(--cream);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(236, 213, 148, 0.6);
+  }
+  .btn-glass:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .collage-dlg {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    max-width: min(92vw, 720px);
+    max-height: 92dvh;
+    overflow: visible;
+  }
+  .collage-dlg::backdrop {
+    background: rgba(2, 16, 12, 0.88);
+    backdrop-filter: blur(4px);
+  }
+  .collage-dlg[open] {
+    animation: dlg-in 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes dlg-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px) scale(0.96);
+    }
+  }
+  .collage-dlg img {
+    width: 100%;
+    height: auto;
+    max-height: 88dvh;
+    object-fit: contain;
+    border: 8px solid #fffdf8;
+    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6);
+  }
+  .dlg-close {
+    position: absolute;
+    top: -14px;
+    right: -14px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--gold);
+    background: var(--emerald-900);
+    color: var(--gold-light);
+    cursor: pointer;
+    z-index: 1;
+  }
+
+  /* ---------- El gran día ---------- */
+  .info-row {
+    display: grid;
+    gap: 18px;
+  }
+  @media (min-width: 720px) {
+    .info-row {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+  }
+  .info-card {
+    text-align: center;
+    padding: 30px 20px;
+    border-radius: 24px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+    border: 1px solid rgba(212, 175, 90, 0.45);
+    backdrop-filter: blur(4px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    color: var(--gold-light);
+    transition: transform 0.4s ease, opacity 0.9s ease, box-shadow 0.4s ease;
+  }
+  .info-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.35);
+  }
+  .info-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 10px 0 4px;
+  }
+  .info-main {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--cream);
+    margin: 0;
+  }
+  .info-big {
+    font-family: var(--font-display);
+    font-size: clamp(3.4rem, 6vw, 4.4rem);
+    line-height: 1.05;
+    margin: 0;
+    background: var(--gold-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .info-big.hour {
+    font-size: clamp(2.4rem, 4.5vw, 3.2rem);
+    margin: 14px 0 6px;
+  }
+  .info-script {
+    font-family: var(--font-script);
+    font-size: clamp(2.1rem, 3.6vw, 2.6rem);
+    line-height: 1.1;
+    color: var(--cream);
+    margin: 4px 0 14px;
+  }
+  .chip {
+    display: inline-block;
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    transition: background 0.2s;
+  }
+  .chip:hover {
+    background: rgba(212, 175, 90, 0.15);
+  }
+
+  .day-bottom {
+    display: grid;
+    gap: 24px;
+    margin-top: 24px;
+  }
+  @media (min-width: 900px) {
+    .day-bottom {
+      grid-template-columns: 1.3fr 1fr;
+      align-items: stretch;
+    }
+  }
+  .countdown,
+  .calendar {
+    border-radius: 24px;
+    padding: 28px 20px;
+    text-align: center;
+    border: 1px solid rgba(212, 175, 90, 0.45);
+    background: rgba(4, 31, 23, 0.45);
+  }
+  .countdown {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .cd {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(8px, 2vw, 18px);
+    margin-top: 16px;
+  }
+  .cd div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(12px, 2vw, 22px) 4px;
+    border-radius: 18px;
+    background: linear-gradient(170deg, rgba(236, 213, 148, 0.16), rgba(236, 213, 148, 0.03));
+    border: 1px solid rgba(212, 175, 90, 0.35);
+  }
+  .cd strong {
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    line-height: 1;
+    color: var(--gold-light);
+    font-variant-numeric: tabular-nums;
+  }
+  .cd span {
+    font-size: clamp(0.62rem, 1.2vw, 0.75rem);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 6px;
+    color: var(--text-dim);
+  }
+  .cd-done {
+    margin-top: 14px;
+    color: var(--gold-light);
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+  }
+  .cal-month {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.35em;
+    color: var(--gold-light);
+    margin: 0 0 14px;
+  }
+  .cal {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+  .cal-h {
+    font-size: 0.72rem;
+    color: var(--gold);
+    padding-bottom: 6px;
+  }
+  .cal-d {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 36px;
+    font-size: 0.92rem;
+    color: var(--cream-dim);
+  }
+  .cal-d b {
+    position: relative;
+    font-weight: 400;
+  }
+  .cal-d.hoy b {
+    color: var(--emerald-950);
+    font-weight: 600;
+  }
+  .cal-d :global(.cal-heart) {
+    position: absolute;
+    color: var(--gold);
+    fill: var(--gold);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      transform: scale(1.15);
+    }
+  }
+
+  /* ---------- Comparte ---------- */
+  .share-grid {
+    display: grid;
+    gap: 24px;
+  }
+  @media (min-width: 820px) {
+    .share-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+    }
+  }
+  .feature {
+    display: flex;
+    flex-direction: column;
+    border-radius: 28px;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    background: #fff;
+    border: 1px solid rgba(212, 175, 90, 0.5);
+    box-shadow: 0 24px 60px rgba(11, 61, 46, 0.14);
+    transition: transform 0.4s ease, box-shadow 0.4s ease, opacity 0.9s ease;
+  }
+  .feature:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 34px 70px rgba(11, 61, 46, 0.22);
+  }
+  .mosaic {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    aspect-ratio: 3 / 2;
+    background: var(--emerald-800);
+  }
+  .mosaic :global(img),
+  .mosaic :global(.ph) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .mosaic :global(.ph) {
+    display: grid;
+    place-items: center;
+    color: rgba(236, 213, 148, 0.5);
+    background: linear-gradient(160deg, #146b53, #0b3d2e);
+  }
+  .mosaic :global(.ph:nth-child(even)) {
+    background: linear-gradient(160deg, #0f5240, #082e23);
+  }
+  .notes-preview {
+    aspect-ratio: 3 / 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(236, 213, 148, 0.25), transparent 60%),
+      linear-gradient(160deg, #146b53, #082e23);
+  }
+  .notes-preview :global(.mini-note) {
+    margin: 0;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: var(--cream);
+    color: var(--ink);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    line-height: 1.35;
+  }
+  .notes-preview :global(.mini-note:nth-child(2)) {
+    transform: rotate(1.2deg);
+    margin-left: 18px;
+  }
+  .notes-preview :global(.mini-note:first-child) {
+    transform: rotate(-1deg);
+  }
+  .notes-preview :global(.mini-dorado) {
+    background: linear-gradient(160deg, #f3e2a9, #d4af5a);
+  }
+  .notes-preview :global(.mini-esmeralda) {
+    background: linear-gradient(160deg, #1d8a6a, #0f5240);
+    color: var(--cream);
+    border: 1px solid rgba(212, 175, 90, 0.5);
+  }
+  .notes-preview :global(.mini-note p) {
+    margin: 0 0 6px;
+  }
+  .notes-preview :global(cite) {
+    font-style: normal;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+  .feature-body {
+    padding: 26px 26px 30px;
+    text-align: center;
+  }
+  .feature-body h3 {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3vw, 2rem);
+    letter-spacing: 0.08em;
+    color: var(--emerald-800);
+  }
+  .feature-body p {
+    color: #4e6b60;
+    margin: 6px 0 18px;
+  }
+  .btn-emerald {
+    background: linear-gradient(135deg, #146b53, #0b3d2e);
+    color: var(--gold-light);
+    border: 1px solid var(--gold);
+  }
+
+  /* ---------- Invitación ---------- */
+  .card-grid {
+    display: grid;
+    gap: 44px;
+    align-items: center;
+    text-align: center;
+  }
+  @media (min-width: 860px) {
+    .card-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      text-align: left;
+    }
+  }
+  .invite {
+    margin: 0 auto;
+    width: min(420px, 82vw);
+    padding: 10px;
+    background: linear-gradient(135deg, #b8913f, #f3e2a9, #c9a14b);
+    border-radius: 8px;
+    transform: rotate(-3deg);
+    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
+    transition: transform 0.6s ease, opacity 0.9s ease;
+  }
+  .invite.in {
+    transform: rotate(-3deg);
+  }
+  .invite:hover {
+    transform: rotate(0deg) scale(1.02);
+  }
+  .invite img {
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+  }
+  .card-text :global(.gold) {
+    color: var(--gold);
+  }
+  .quote {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+    line-height: 1.35;
+    color: var(--cream);
+    margin: 12px 0 8px;
+  }
+  .quote-sign {
+    font-size: clamp(2.4rem, 4vw, 3.2rem);
+    color: var(--gold-light);
+    margin: 0 0 24px;
+  }
+
+  /* ---------- Cierre ---------- */
+  .closing {
+    position: relative;
+    height: clamp(460px, 60vw, 620px);
+    display: grid;
+    place-items: center;
+    text-align: center;
+  }
+  .closing canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .closing-text {
+    position: relative;
+    pointer-events: none;
+    max-width: 340px;
+  }
+  .closing-thanks {
+    white-space: nowrap;
+    font-size: clamp(3rem, 6vw, 4.4rem);
+    line-height: 1.1;
+    background: var(--gold-deep);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin: 4px 0;
+    padding: 0 0.15em;
+  }
+  .closing-tag {
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    color: var(--gold-dark);
+  }
+</style>

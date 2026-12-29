@@ -1,0 +1,46 @@
+---
+// Silueta de vestido de XV en línea dorada (reemplaza las fotos de cuerpo entero).
+---
+
+<svg class="vestido" viewBox="0 0 220 300" aria-hidden="true">
+  <defs>
+    <linearGradient id="oro-v" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b8913f" />
+      <stop offset=".45" stop-color="#f3e2a9" />
+      <stop offset=".75" stop-color="#c9a14b" />
+      <stop offset="1" stop-color="#ecd594" />
+    </linearGradient>
+    <linearGradient id="falda" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ecd594" stop-opacity=".14" />
+      <stop offset="1" stop-color="#ecd594" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#oro-v)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- percha -->
+    <path d="M110 8 q 10 0 10 9 q 0 7 -10 11 v 6" stroke-width="2" />
+    <!-- corpiño -->
+    <path d="M84 40 q 26 14 52 0 l 6 30 q -4 26 -10 44 h -44 q -6 -18 -10 -44 z" stroke-width="2.4" fill="url(#falda)" />
+    <path d="M84 40 l -8 18 M136 40 l 8 18" stroke-width="2" />
+    <path d="M92 60 q 18 10 36 0 M96 82 q 14 8 28 0" stroke-width="1.2" />
+    <!-- cintura -->
+    <path d="M88 114 q 22 8 44 0" stroke-width="3" />
+    <!-- falda -->
+    <path d="M88 116 C 60 160, 30 220, 14 286 Q 110 300 206 286 C 190 220, 160 160, 132 116" stroke-width="2.4" fill="url(#falda)" />
+    <path d="M100 120 C 86 180, 66 240, 58 292 M120 120 C 134 180, 154 240, 162 292 M110 122 V 296" stroke-width="1" opacity=".7" />
+    <path d="M30 250 q 40 18 80 4 q 40 14 80 -4 M48 200 q 30 14 62 2 q 32 12 62 -2" stroke-width="1.2" opacity=".8" />
+  </g>
+  <g fill="#ecd594">
+    {
+      [
+        [70, 230], [150, 230], [90, 180], [130, 180], [110, 150], [60, 270], [160, 270], [40, 280], [180, 280], [110, 220], [80, 262], [140, 262],
+      ].map(([x, y]) => <circle cx={x} cy={y} r="1.8" />)
+    }
+  </g>
+</svg>
+
+<style>
+  .vestido {
+    width: min(60%, 220px);
+    height: auto;
+  }
+</style>

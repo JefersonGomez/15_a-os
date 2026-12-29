@@ -1,0 +1,71 @@
+---
+// Rama botánica en esmeralda y dorado (reemplaza las flores de acuarela de la referencia).
+interface Props {
+  pos: 'tl' | 'tr' | 'bl' | 'br' | 'l' | 'r';
+  size?: number;
+}
+const { pos, size = 120 } = Astro.props;
+const leaves = [
+  { x: 30, y: 150, r: -50, s: 1 },
+  { x: 48, y: 122, r: 40, s: 0.95 },
+  { x: 52, y: 100, r: -35, s: 0.9 },
+  { x: 74, y: 80, r: 50, s: 0.85 },
+  { x: 76, y: 58, r: -25, s: 0.8 },
+  { x: 100, y: 44, r: 60, s: 0.72 },
+  { x: 108, y: 26, r: 10, s: 0.62 },
+];
+---
+
+<svg class:list={['ornament', pos]} width={size} height={size * 1.4} viewBox="0 0 140 196" aria-hidden="true">
+  <path d="M14 190 C 30 150, 50 120, 64 92 S 100 40, 120 10" fill="none" stroke="#a8823a" stroke-width="1.6" />
+  {
+    leaves.map((l, i) => (
+      <g transform={`translate(${l.x} ${l.y}) rotate(${l.r}) scale(${l.s})`}>
+        <path d="M0 0 C 8 -10, 26 -10, 34 0 C 26 10, 8 10, 0 0 Z" fill={i % 2 ? '#146b53' : '#3fa483'} opacity="0.9" />
+        <path d="M2 0 L 30 0" stroke="#ecd594" stroke-width="0.8" opacity="0.8" />
+      </g>
+    ))
+  }
+  <circle cx="36" cy="132" r="3.2" fill="#d4af5a" />
+  <circle cx="62" cy="86" r="2.6" fill="#d4af5a" />
+  <circle cx="92" cy="52" r="2.2" fill="#ecd594" />
+  <circle cx="122" cy="10" r="3" fill="#d4af5a" />
+  <circle cx="20" cy="168" r="2" fill="#ecd594" />
+</svg>
+
+<style>
+  .ornament {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0.95;
+  }
+  .tl {
+    top: -6px;
+    left: -10px;
+    transform: scaleY(-1) rotate(10deg);
+  }
+  .tr {
+    top: -6px;
+    right: -10px;
+    transform: scale(-1, -1) rotate(10deg);
+  }
+  .bl {
+    bottom: -6px;
+    left: -10px;
+  }
+  .br {
+    bottom: -6px;
+    right: -10px;
+    transform: scaleX(-1);
+  }
+  .l {
+    top: 50%;
+    left: -18px;
+    transform: translateY(-50%) rotate(-15deg);
+  }
+  .r {
+    top: 50%;
+    right: -18px;
+    transform: translateY(-50%) scaleX(-1) rotate(-15deg);
+  }
+</style>

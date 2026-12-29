@@ -1,0 +1,185 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { evento } from '../config';
+---
+
+<Layout title="Tarjetas QR" nav={false} butterflies={false} bodyClass="qr-page">
+  <section class="controls container no-print">
+    <h1>Tarjetas QR para las mesas</h1>
+    <p>Revisa la dirección, elige cuántas tarjetas quieres y pulsa <strong>Imprimir</strong> (4 tarjetas por hoja). Si quieres, guárdalo como PDF.</p>
+    <div class="row">
+      <label class="field grow">
+        Dirección del sitio
+        <input id="url" type="url" value={evento.siteUrl} />
+      </label>
+      <label class="field">
+        Tarjetas
+        <input id="qty" type="number" min="1" max="60" value="4" />
+      </label>
+    </div>
+    <div class="row">
+      <button id="print" class="btn btn-gold" type="button">Imprimir</button>
+      <a class="btn btn-outline" href="/">Volver al sitio</a>
+    </div>
+  </section>
+
+  <section id="sheet" class="sheet"></section>
+
+  <template id="card-tpl">
+    <article class="qr-card">
+      <p class="t">{evento.titulo}</p>
+      <p class="n">{evento.nombre}</p>
+      <div class="qr"><img alt="Código QR" /></div>
+      <p class="cta">Escanea y comparte<br />tus fotos y deseos</p>
+      {evento.hashtag && <p class="h">{evento.hashtag}</p>}
+    </article>
+  </template>
+</Layout>
+
+<script>
+  import QRCode from 'qrcode';
+
+  const urlInput = document.getElementById('url') as HTMLInputElement;
+  const qtyInput = document.getElementById('qty') as HTMLInputElement;
+  const sheet = document.getElementById('sheet')!;
+  const tpl = document.getElementById('card-tpl') as HTMLTemplateElement;
+
+  if (!urlInput.value) urlInput.value = location.origin;
+
+  async function render() {
+    const url = urlInput.value.trim() || location.origin;
+    const qty = Math.min(60, Math.max(1, Number(qtyInput.value) || 1));
+    const dataUrl = await QRCode.toDataURL(url, {
+      width: 600,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#082e23', light: '#ffffff' },
+    });
+    sheet.replaceChildren();
+    for (let i = 0; i < qty; i++) {
+      const node = tpl.content.cloneNode(true) as DocumentFragment;
+      node.querySelector('img')!.src = dataUrl;
+      sheet.appendChild(node);
+    }
+  }
+
+  urlInput.addEventListener('input', render);
+  qtyInput.addEventListener('input', render);
+  document.getElementById('print')!.addEventListener('click', () => window.print());
+  render();
+</script>
+
+<style>
+  .controls {
+    max-width: 720px;
+    padding-top: 28px;
+    padding-bottom: 20px;
+  }
+  .controls h1 {
+    font-size: 2rem;
+    color: var(--gold-light);
+  }
+  .controls p {
+    color: var(--text-dim);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+  }
+  .row .field {
+    margin-bottom: 8px;
+  }
+  .row .grow {
+    flex: 1 1 260px;
+  }
+
+  .sheet {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+    padding: 16px;
+    max-width: 1100px;
+    margin: 0 auto 40px;
+  }
+  .sheet :global(.qr-card) {
+    background:
+      radial-gradient(ellipse at top, rgba(212, 175, 90, 0.25), transparent 60%),
+      linear-gradient(170deg, #0f5240, #082e23);
+    border: 2px solid #d4af5a;
+    outline: 1px solid #d4af5a;
+    outline-offset: -10px;
+    border-radius: 14px;
+    padding: 26px 22px;
+    text-align: center;
+    color: #f8f3e6;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .sheet :global(.t) {
+    font-family: var(--font-serif);
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+    font-size: 0.85rem;
+    margin: 0;
+    color: #ecd594;
+  }
+  .sheet :global(.n) {
+    font-family: var(--font-script);
+    font-size: 3.2rem;
+    line-height: 1.1;
+    margin: 2px 0 12px;
+    color: #ecd594;
+  }
+  .sheet :global(.qr) {
+    background: #fff;
+    border-radius: 10px;
+    padding: 10px;
+    width: 72%;
+    margin: 0 auto;
+  }
+  .sheet :global(.qr img) {
+    width: 100%;
+    height: auto;
+  }
+  .sheet :global(.cta) {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    font-style: italic;
+    margin: 14px 0 4px;
+  }
+  .sheet :global(.h) {
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    color: #ecd594;
+    margin: 6px 0 0;
+  }
+
+  @media print {
+    @page {
+      size: A4;
+      margin: 10mm;
+    }
+    :global(body) {
+      background: #fff !important;
+    }
+    .no-print {
+      display: none !important;
+    }
+    .sheet {
+      grid-template-columns: 1fr 1fr;
+      gap: 8mm;
+      padding: 0;
+      margin: 0;
+      max-width: none;
+    }
+    .sheet :global(.qr-card) {
+      height: 132mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+  }
+</style>

@@ -1,0 +1,42 @@
+---
+// Íconos de línea finos, estilo invitación.
+interface Props {
+  name: string;
+  size?: number;
+  class?: string;
+}
+const { name, size = 44, class: cls } = Astro.props;
+
+const icons: Record<string, string> = {
+  iglesia: `<path d="M24 4v8M20 8h8M14 22l10-10 10 10M16 20v24h16V20M8 44h32M10 44V30l6-4M38 44V30l-6-4"/><path d="M21 44v-8a3 3 0 0 1 6 0v8"/><circle cx="24" cy="25" r="2.5"/>`,
+  copas: `<path d="M12 6h10l-1 10a4 4 0 0 1-8 0zM26 6h10l-1 10a4 4 0 0 1-8 0zM17 20v16M31 20v16M12 40h10M26 40h10"/><path d="M13 12h8M27 12h8"/><path d="M22 4l2-2 2 2"/>`,
+  entrada: `<path d="M10 44V20a14 14 0 0 1 28 0v24M16 44V22a8 8 0 0 1 16 0v22M6 44h36"/><path d="M24 6l1.2 2.4 2.6.4-1.9 1.8.5 2.6L24 12l-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z"/>`,
+  vals: `<circle cx="19" cy="8" r="3"/><circle cx="29" cy="10" r="3"/><path d="M19 11v12l-4 21M19 23l5 21M19 15l9 2M29 13v6"/><path d="M29 19c-6 8-8 16-9 25h18c-1-9-3-17-9-25z"/>`,
+  cena: `<circle cx="24" cy="26" r="11"/><circle cx="24" cy="26" r="7"/><path d="M8 12v10a3 3 0 0 0 3 3v17M5 12v8M11 12v8M40 12c-4 2-4 10 0 14v16"/>`,
+  brindis: `<path d="M10 8l9 3-3 9a4 4 0 0 1-7-2zM38 8l-9 3 3 9a4 4 0 0 0 7-2zM14 21l-4 14M34 21l4 14M5 36l10 2M33 38l10-2"/><path d="M24 4v4M19 6l2 3M29 6l-2 3"/>`,
+  baile: `<circle cx="24" cy="26" r="13"/><path d="M24 4v9M11 26h26M24 13c-5 4-5 22 0 26M24 13c5 4 5 22 0 26M13 19h22M13 33h22"/>`,
+  regalo: `<rect x="8" y="18" width="32" height="24" rx="1"/><path d="M6 12h36v6H6zM24 12v30M24 12c-4-8-14-6-10 0M24 12c4-8 14-6 10 0"/>`,
+  calendario: `<rect x="7" y="10" width="34" height="30" rx="3"/><path d="M7 18h34M15 6v8M33 6v8"/><path d="M24 34s-6-3.6-6-7.2A3.2 3.2 0 0 1 24 25a3.2 3.2 0 0 1 6 1.8C30 30.4 24 34 24 34z"/>`,
+  traje: `<path d="M16 6l8 8 8-8 8 6-4 32H12L8 12z"/><path d="M24 14v30M20 18l4-4 4 4-4 3z"/><path d="M16 6l2 14M32 6l-2 14"/>`,
+  vestido: `<path d="M19 4l1 8h8l1-8M20 12l-2 10h12l-2-10"/><path d="M18 22c-6 6-10 14-12 22h36c-2-8-6-16-12-22z"/><path d="M14 34c4 2 8 2 10 0 2 2 6 2 10 0"/>`,
+  reloj: `<circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="14" stroke-width="0.8"/><path d="M24 14v10l7 5"/>`,
+  ubicacion: `<path d="M24 44s14-13 14-24a14 14 0 0 0-28 0c0 11 14 24 14 24z"/><circle cx="24" cy="20" r="5"/>`,
+  corazon: `<path d="M24 40S7 30 7 18a8.5 8.5 0 0 1 17-2 8.5 8.5 0 0 1 17 2c0 12-17 22-17 22z"/>`,
+  camara: `<path d="M6 16h8l4-6h12l4 6h8v24H6z"/><circle cx="24" cy="27" r="7"/>`,
+  pluma: `<path d="M40 6C26 8 14 20 10 38l4-2c4-12 12-20 26-24-6 0-10 2-14 6 4-6 10-10 14-12z"/><path d="M10 38l-2 6"/>`,
+};
+---
+
+<svg
+  class:list={['icon', cls]}
+  width={size}
+  height={size}
+  viewBox="0 0 48 48"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.6"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  set:html={icons[name] ?? ''}
+/>

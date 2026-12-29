@@ -1,0 +1,34 @@
+---
+// Borde ondulado con filete dorado para unir secciones de distinto color.
+interface Props {
+  /** Color de la sección de abajo (la onda se pinta de ese color sobre la de arriba). */
+  fill: string;
+  flip?: boolean;
+}
+const { fill, flip = false } = Astro.props;
+---
+
+<div class:list={['wave', { flip }]} aria-hidden="true">
+  <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
+    <path d="M0 60 C 240 10, 480 10, 720 50 S 1200 95, 1440 40 V 90 H 0 Z" fill={fill} />
+    <path d="M0 60 C 240 10, 480 10, 720 50 S 1200 95, 1440 40" fill="none" stroke="#d4af5a" stroke-width="2" vector-effect="non-scaling-stroke" />
+  </svg>
+</div>
+
+<style>
+  .wave {
+    position: relative;
+    height: clamp(40px, 6vw, 90px);
+    margin-top: calc(clamp(40px, 6vw, 90px) * -1 + 1px);
+    z-index: 2;
+    pointer-events: none;
+  }
+  .wave svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .flip {
+    transform: scaleX(-1);
+  }
+</style>

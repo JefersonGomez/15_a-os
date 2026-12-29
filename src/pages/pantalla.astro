@@ -1,0 +1,280 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { evento } from '../config';
+---
+
+<!-- Abrir en la TV / proyector del salón: muestra fotos y notas en vivo. -->
+<Layout title="Pantalla" nav={false} butterflies={false} bodyClass="screen-page">
+  <div class="stage">
+    <img id="a" class="slide" alt="" />
+    <img id="b" class="slide" alt="" />
+    <div class="shade"></div>
+
+    <header class="brand">
+      <p class="t">{evento.titulo}</p>
+      <p class="n script">{evento.nombre}</p>
+    </header>
+
+    <div id="credit" class="credit"></div>
+
+    <aside id="note" class="note-bubble" hidden>
+      <p id="note-msg"></p>
+      <span id="note-name"></span>
+    </aside>
+
+    <div class="join">
+      <div class="qr"><img id="qr" alt="QR del sitio" /></div>
+      <p>Escanea y sube<br />tus fotos</p>
+    </div>
+
+    <p id="empty" class="waiting" hidden>Esperando las primeras fotos… ✨</p>
+    <button id="fs" class="fs" type="button">Pantalla completa</button>
+  </div>
+</Layout>
+
+<script>
+  import QRCode from 'qrcode';
+  import { evento } from '../config';
+  import { supabase, photoUrl, type Photo, type Note } from '../lib/supabase';
+
+  const SLIDE_MS = 7000;
+  const NOTE_MS = 11000;
+
+  const imgs = [document.getElementById('a') as HTMLImageElement, document.getElementById('b') as HTMLImageElement];
+  const credit = document.getElementById('credit')!;
+  const empty = document.getElementById('empty')!;
+  const noteBox = document.getElementById('note')!;
+  const noteMsg = document.getElementById('note-msg')!;
+  const noteName = document.getElementById('note-name')!;
+
+  QRCode.toDataURL(evento.siteUrl || location.origin, { width: 300, margin: 1, color: { dark: '#082e23', light: '#ffffff' } }).then(
+    (u) => ((document.getElementById('qr') as HTMLImageElement).src = u),
+  );
+
+  document.getElementById('fs')!.addEventListener('click', () => document.documentElement.requestFullscreen?.());
+
+  let photos: Photo[] = [];
+  let notes: Note[] = [];
+  const priority: Photo[] = []; // fotos recién subidas: se muestran primero
+  let idx = 0;
+  let front = 0;
+  let noteIdx = 0;
+
+  function nextPhoto(): Photo | undefined {
+    if (priority.length) return priority.shift();
+    if (!photos.length) return;
+    idx = (idx + 1) % photos.length;
+    return photos[idx];
+  }
+
+  function showPhoto() {
+    const p = nextPhoto();
+    empty.hidden = Boolean(p);
+    if (!p) return;
+    const back = 1 - front;
+    const img = imgs[back];
+    img.onload = () => {
+      imgs[front].classList.remove('on');
+      img.classList.add('on');
+      front = back;
+      credit.textContent = p.uploader ? `📸 ${p.uploader}` : '';
+    };
+    img.src = photoUrl(p.path);
+  }
+
+  function showNote() {
+    if (!notes.length) return;
+    const n = notes[noteIdx % notes.length];
+    noteIdx++;
+    noteBox.classList.remove('on');
+    setTimeout(() => {
+      noteMsg.textContent = n.message.length > 220 ? n.message.slice(0, 217) + '…' : n.message;
+      noteName.textContent = `— ${n.name}`;
+      noteBox.hidden = false;
+      noteBox.classList.add('on');
+    }, 600);
+  }
+
+  async function init() {
+    if (!supabase) {
+      empty.textContent = 'Falta configurar Supabase (.env)';
+      empty.hidden = false;
+      return;
+    }
+    const [ph, nt] = await Promise.all([
+      supabase.from('photos').select('id, created_at, path, uploader').order('created_at', { ascending: false }).limit(300),
+      supabase.from('notes').select('id, created_at, name, message, color').order('created_at', { ascending: false }).limit(200),
+    ]);
+    photos = (ph.data as Photo[]) ?? [];
+    notes = (nt.data as Note[]) ?? [];
+    idx = -1;
+    showPhoto();
+    showNote();
+    setInterval(showPhoto, SLIDE_MS);
+    setInterval(showNote, NOTE_MS);
+
+    supabase
+      .channel('screen')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos' }, (payload) => {
+        const p = payload.new as Photo;
+        photos.unshift(p);
+        idx++;
+        priority.push(p);
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notes' }, (payload) => {
+        notes.splice(noteIdx % Math.max(notes.length, 1), 0, payload.new as Note);
+      })
+      .subscribe();
+
+    // Recarga cada hora por si se ocultó alguna foto o nota desde el panel.
+    setTimeout(() => location.reload(), 60 * 60 * 1000);
+  }
+
+  init();
+</script>
+
+<style>
+  :global(body.screen-page) {
+    overflow: hidden;
+    background: #000;
+  }
+  .stage {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 1.4s ease;
+    background: radial-gradient(ellipse at center, #0f5240, #041f17);
+  }
+  .slide:global(.on) {
+    opacity: 1;
+  }
+  .shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to bottom, rgba(4, 31, 23, 0.75), transparent 22%),
+      linear-gradient(to top, rgba(4, 31, 23, 0.85), transparent 30%);
+  }
+  .brand {
+    position: absolute;
+    top: 3vh;
+    left: 3vw;
+  }
+  .brand .t {
+    margin: 0;
+    font-family: var(--font-serif);
+    text-transform: uppercase;
+    letter-spacing: 0.35em;
+    color: var(--gold-light);
+    font-size: 1.4vw;
+  }
+  .brand .n {
+    margin: 0;
+    font-size: 5vw;
+  }
+  .credit {
+    position: absolute;
+    left: 3vw;
+    bottom: 4vh;
+    font-size: 1.5vw;
+    color: var(--cream);
+  }
+  .note-bubble {
+    position: absolute;
+    right: 3vw;
+    top: 4vh;
+    max-width: 32vw;
+    background: rgba(248, 243, 230, 0.94);
+    color: var(--ink);
+    border-radius: 20px;
+    border: 2px solid var(--gold);
+    padding: 1.6vw 2vw;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all 0.6s ease;
+  }
+  .note-bubble:global(.on) {
+    opacity: 1;
+    transform: none;
+  }
+  .note-bubble p {
+    font-family: var(--font-serif);
+    font-size: 1.6vw;
+    font-style: italic;
+    margin: 0 0 0.6vw;
+    line-height: 1.35;
+  }
+  .note-bubble span {
+    font-weight: 600;
+    font-size: 1.1vw;
+    color: var(--emerald-700);
+  }
+  .join {
+    position: absolute;
+    right: 3vw;
+    bottom: 4vh;
+    display: flex;
+    align-items: center;
+    gap: 1vw;
+    background: rgba(4, 31, 23, 0.8);
+    border: 1px solid var(--gold);
+    border-radius: 16px;
+    padding: 0.8vw;
+  }
+  .join .qr {
+    background: #fff;
+    border-radius: 10px;
+    padding: 0.4vw;
+    width: 8vw;
+  }
+  .join p {
+    margin: 0 0.6vw 0 0;
+    color: var(--gold-light);
+    font-family: var(--font-serif);
+    font-size: 1.4vw;
+    line-height: 1.2;
+  }
+  .waiting {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 3vw;
+    color: var(--gold-light);
+    background: radial-gradient(ellipse at center, #0f5240, #041f17);
+  }
+  .waiting[hidden] {
+    display: none;
+  }
+  .fs {
+    position: absolute;
+    top: 2vh;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.4);
+    color: var(--gold-light);
+    border: 1px solid var(--gold);
+    border-radius: 99px;
+    padding: 8px 16px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .stage:hover .fs {
+    opacity: 1;
+  }
+  :global(:fullscreen) .fs {
+    display: none;
+  }
+</style>

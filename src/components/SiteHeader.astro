@@ -1,0 +1,406 @@
+---
+import { evento } from '../config';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const links = [
+  { href: '/', label: 'Inicio', spy: 'portada' },
+  // Desde otra página se usa ?ir= para llegar y luego deslizar suave (sin salto brusco)
+  { href: path === '/' ? '/#gran-dia' : '/?ir=gran-dia', label: 'El gran día', spy: 'gran-dia' },
+  { href: '/galeria', label: 'Galería' },
+  { href: '/notas', label: 'Notas' },
+];
+const enGaleria = path === '/galeria';
+---
+
+<header class="site-header" id="site-header">
+  <a class="brand" href="/" aria-label="Inicio">
+    <span class="mono">XV</span>
+    <span class="brand-text">
+      <span class="brand-name">{evento.nombre}</span>
+      <span class="brand-sub">Mis quince años</span>
+    </span>
+  </a>
+
+  <nav class="links" id="nav-links" aria-label="Secciones">
+    <span class="indicator" id="nav-indicator" aria-hidden="true"></span>
+    {
+      links.map((l) => (
+        <a href={l.href} data-spy={l.spy} class:list={{ active: l.href === path }}>
+          {l.label}
+        </a>
+      ))
+    }
+  </nav>
+
+  <a class="cta" href={enGaleria ? '#subir' : '/galeria'}>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm8 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" />
+    </svg>
+    <span>{enGaleria ? 'Subir foto' : 'Ver galería'}</span>
+  </a>
+</header>
+
+<script>
+  const header = document.getElementById('site-header')!;
+  const nav = document.getElementById('nav-links')!;
+  const indicator = document.getElementById('nav-indicator')!;
+  const navLinks = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+
+  // ---------- Fondo de vidrio y ocultar al bajar / mostrar al subir ----------
+  let lastY = window.scrollY;
+  let ticking = false;
+  function onScroll() {
+    const y = window.scrollY;
+    header.classList.toggle('scrolled', y > 40);
+    const goingDown = y > lastY + 4;
+    const goingUp = y < lastY - 4;
+    if (goingDown && y > 320) header.classList.add('hide');
+    else if (goingUp || y < 320) header.classList.remove('hide');
+    if (Math.abs(y - lastY) > 4) lastY = y;
+    spy();
+    ticking = false;
+  }
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(onScroll);
+      }
+    },
+    { passive: true },
+  );
+  header.addEventListener('focusin', () => header.classList.remove('hide'));
+
+  // ---------- Cápsula que se desliza entre enlaces ----------
+  let activeLink = navLinks.find((a) => a.classList.contains('active')) ?? null;
+
+  function moveTo(a: HTMLElement | null) {
+    if (!a) {
+      indicator.style.opacity = '0';
+      return;
+    }
+    indicator.style.opacity = '1';
+    indicator.style.transform = `translateX(${a.offsetLeft}px)`;
+    indicator.style.width = `${a.offsetWidth}px`;
+    navLinks.forEach((l) => l.classList.toggle('lit', l === a));
+  }
+
+  function setActive(a: HTMLAnchorElement | null) {
+    if (a === activeLink) return;
+    activeLink = a;
+    navLinks.forEach((l) => l.classList.toggle('active', l === a));
+    if (!nav.matches(':hover')) moveTo(a);
+  }
+
+  navLinks.forEach((a) => a.addEventListener('mouseenter', () => moveTo(a)));
+  nav.addEventListener('mouseleave', () => moveTo(activeLink));
+
+  // ---------- En el inicio, marcar la sección visible ----------
+  const spyTargets = navLinks
+    .filter((a) => a.dataset.spy && location.pathname === '/')
+    .map((a) => ({ a, el: document.getElementById(a.dataset.spy!) }))
+    .filter((t): t is { a: HTMLAnchorElement; el: HTMLElement } => Boolean(t.el));
+
+  function spy() {
+    if (!spyTargets.length) return;
+    const mid = window.innerHeight * 0.4;
+    let current: HTMLAnchorElement | null = null;
+    for (const t of spyTargets) {
+      const r = t.el.getBoundingClientRect();
+      if (r.top <= mid && r.bottom > mid) current = t.a;
+    }
+    setActive(current ?? spyTargets[0].a);
+  }
+
+  // Posición inicial sin animación, después ya se desliza
+  requestAnimationFrame(() => {
+    indicator.style.transition = 'none';
+    moveTo(activeLink);
+    spy();
+    requestAnimationFrame(() => (indicator.style.transition = ''));
+  });
+  // ---------- Desplazamiento suave y lento a las secciones ----------
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  let scrollAnim = 0;
+
+  function smoothScrollTo(targetY: number) {
+    cancelAnimationFrame(scrollAnim);
+    const startY = window.scrollY;
+    const dist = targetY - startY;
+    if (reducedMotion || Math.abs(dist) < 2) return window.scrollTo(0, targetY);
+    const duration = Math.min(1600, 700 + Math.abs(dist) * 0.25);
+    const t0 = performance.now();
+    document.documentElement.style.scrollBehavior = 'auto';
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / duration);
+      window.scrollTo(0, startY + dist * ease(t));
+      if (t < 1) scrollAnim = requestAnimationFrame(step);
+      else document.documentElement.style.scrollBehavior = '';
+    };
+    scrollAnim = requestAnimationFrame(step);
+  }
+  const offsetOf = (el: Element) => el.getBoundingClientRect().top + window.scrollY - 64;
+
+  // Cualquier enlace a una sección de esta misma página
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || url.pathname !== location.pathname) return;
+    if (url.hash) {
+      const target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+      if (!target) return;
+      e.preventDefault();
+      smoothScrollTo(offsetOf(target));
+      history.replaceState(null, '', url.hash);
+    } else if (!url.search && a.closest('#site-header')) {
+      // "Inicio" o el logo estando ya en la página: subir suavemente
+      e.preventDefault();
+      smoothScrollTo(0);
+      history.replaceState(null, '', url.pathname);
+    }
+  });
+
+  // Llegando desde otra página con ?ir=seccion
+  const ir = new URLSearchParams(location.search).get('ir');
+  if (ir) {
+    history.replaceState(null, '', location.pathname);
+    const target = document.getElementById(ir);
+    if (target) setTimeout(() => smoothScrollTo(offsetOf(target)), 650);
+  }
+
+  document.fonts?.ready.then(() => moveTo(nav.matches(':hover') ? null : activeLink));
+  window.addEventListener('resize', () => moveTo(activeLink));
+  onScroll();
+</script>
+
+<style>
+  .site-header {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: calc(14px + env(safe-area-inset-top)) clamp(16px, 4vw, 48px) 14px;
+    transition:
+      transform 0.55s var(--ease),
+      padding 0.55s var(--ease);
+    animation: header-in 1s var(--ease) 0.2s both;
+  }
+  /* Capa de vidrio: aparece con un fundido en lugar de un salto */
+  .site-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(4, 31, 23, 0.88), rgba(8, 46, 35, 0.74));
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    box-shadow:
+      0 1px 0 rgba(212, 175, 90, 0.5),
+      0 14px 34px rgba(0, 0, 0, 0.28);
+    opacity: 0;
+    transition: opacity 0.6s var(--ease);
+  }
+  .site-header.scrolled {
+    padding-top: calc(8px + env(safe-area-inset-top));
+    padding-bottom: 8px;
+  }
+  .site-header.scrolled::before {
+    opacity: 1;
+  }
+  .site-header.hide {
+    transform: translateY(-110%);
+  }
+  @keyframes header-in {
+    /* usa "translate" (no "transform") para no bloquear el ocultar/mostrar */
+    from {
+      opacity: 0;
+      translate: 0 -24px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--cream);
+  }
+  .mono {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid var(--gold);
+    box-shadow:
+      inset 0 0 0 3px rgba(4, 31, 23, 0.6),
+      inset 0 0 0 4px rgba(212, 175, 90, 0.5);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1rem;
+    background: radial-gradient(circle at 35% 30%, #1d8a6a, #082e23);
+    color: var(--gold-light);
+    overflow: hidden;
+    transition:
+      transform 0.6s var(--ease),
+      width 0.55s var(--ease),
+      height 0.55s var(--ease);
+  }
+  .mono::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgba(255, 246, 216, 0.55) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.9s var(--ease);
+  }
+  .brand:hover .mono {
+    transform: rotate(-8deg) scale(1.06);
+  }
+  .brand:hover .mono::after {
+    transform: translateX(120%);
+  }
+  .scrolled .mono {
+    width: 40px;
+    height: 40px;
+  }
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+  .brand-name {
+    font-family: var(--font-script);
+    font-size: 1.7rem;
+    color: var(--gold-light);
+  }
+  .brand-sub {
+    font-family: var(--font-display);
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--cream-dim);
+    transition:
+      opacity 0.4s var(--ease),
+      max-height 0.5s var(--ease);
+    max-height: 1.2em;
+  }
+  .scrolled .brand-sub {
+    opacity: 0;
+    max-height: 0;
+  }
+
+  .links {
+    position: relative;
+    display: none;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 175, 90, 0.35);
+    background: rgba(4, 31, 23, 0.35);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .indicator {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 0;
+    width: 0;
+    border-radius: 999px;
+    background: var(--gold-gradient);
+    box-shadow: 0 4px 14px rgba(212, 175, 90, 0.4);
+    opacity: 0;
+    transition:
+      transform 0.5s var(--ease),
+      width 0.5s var(--ease),
+      opacity 0.3s ease;
+    pointer-events: none;
+  }
+  .links a {
+    position: relative;
+    z-index: 1;
+    padding: 9px 18px;
+    border-radius: 999px;
+    color: var(--cream-dim);
+    text-decoration: none;
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    transition: color 0.35s var(--ease);
+  }
+  .links a.lit {
+    color: var(--emerald-950);
+  }
+
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    background: var(--gold-gradient);
+    background-size: 200% 100%;
+    color: var(--emerald-950);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.88rem;
+    letter-spacing: 0.04em;
+    box-shadow: 0 8px 22px rgba(212, 175, 90, 0.35);
+    transition:
+      transform 0.4s var(--ease),
+      box-shadow 0.4s var(--ease),
+      background-position 0.8s var(--ease);
+  }
+  .cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(212, 175, 90, 0.5);
+    background-position: 100% 0;
+  }
+  .cta svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+    transition: transform 0.5s var(--ease);
+  }
+  .cta:hover svg {
+    transform: rotate(-12deg) scale(1.1);
+  }
+
+  @media (min-width: 900px) {
+    .links {
+      display: flex;
+    }
+  }
+  @media (max-width: 420px) {
+    .brand-sub {
+      display: none;
+    }
+    .cta {
+      padding: 10px 14px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-header,
+    .site-header::before,
+    .indicator {
+      animation: none;
+      transition: none;
+    }
+  }
+</style>

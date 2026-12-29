@@ -1,0 +1,45 @@
+---
+import '../styles/global.css';
+import Nav from '../components/Nav.astro';
+import FloatingButterflies from '../components/FloatingButterflies.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import { evento } from '../config';
+
+interface Props {
+  title?: string;
+  nav?: boolean;
+  bodyClass?: string;
+  butterflies?: boolean;
+}
+
+const { title, nav = true, bodyClass = '', butterflies = true } = Astro.props;
+const fullTitle = title
+  ? `${title} · ${evento.titulo} de ${evento.nombre}`
+  : `${evento.titulo} · ${evento.nombre}`;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#082e23" />
+    <meta name="description" content={`Comparte tus fotos y deja una nota para ${evento.nombre}.`} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={evento.frase} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Cinzel:wght@400;500;600;700&family=Great+Vibes&family=Jost:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <title>{fullTitle}</title>
+  </head>
+  <body class:list={[bodyClass, { 'has-nav': nav }]}>
+    {nav && <SiteHeader />}
+    <slot />
+    {butterflies && <FloatingButterflies />}
+    {nav && <Nav />}
+  </body>
+</html>

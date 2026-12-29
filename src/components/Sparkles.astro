@@ -1,0 +1,63 @@
+---
+// Destellos de cuatro puntas que titilan (como en la invitación impresa).
+interface Props {
+  color?: string;
+  count?: number;
+  seed?: number;
+}
+const { color = '#d4af5a', count = 14, seed = 1 } = Astro.props;
+
+// Posiciones pseudoaleatorias pero fijas (mismo resultado en cada build)
+let s = seed * 9301 + 49297;
+const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+const stars = Array.from({ length: count }, () => ({
+  x: rnd() * 100,
+  y: rnd() * 100,
+  size: 8 + rnd() * 16,
+  delay: rnd() * 4,
+  dur: 2.5 + rnd() * 3,
+}));
+---
+
+<div class="sparkles" aria-hidden="true">
+  {
+    stars.map((st) => (
+      <svg
+        viewBox="0 0 20 20"
+        style={`left:${st.x}%;top:${st.y}%;width:${st.size}px;height:${st.size}px;animation-delay:${st.delay}s;animation-duration:${st.dur}s;fill:${color}`}
+      >
+        <path d="M10 0 C10.8 6.5 13.5 9.2 20 10 C13.5 10.8 10.8 13.5 10 20 C9.2 13.5 6.5 10.8 0 10 C6.5 9.2 9.2 6.5 10 0Z" />
+      </svg>
+    ))
+  }
+</div>
+
+<style>
+  .sparkles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  svg {
+    position: absolute;
+    opacity: 0;
+    animation: twinkle ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0;
+      transform: scale(0.4) rotate(0deg);
+    }
+    50% {
+      opacity: 0.9;
+      transform: scale(1) rotate(45deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      opacity: 0.5;
+    }
+  }
+</style>
