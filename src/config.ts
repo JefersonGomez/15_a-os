@@ -30,5 +30,5 @@ export const evento = {
    * URL pública del sitio para los QR (ej: 'https://xv-evangeline.vercel.app').
    * Si la dejas vacía, la página /qr usa la dirección desde donde la abras.
    */
-  siteUrl: '',
+  siteUrl: 'https://15-a-os.vercel.app',
 };
