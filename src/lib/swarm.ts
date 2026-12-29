@@ -62,8 +62,8 @@ export function createSwarm(opts: SwarmOptions) {
     const W = canvas.clientWidth;
     const H = canvas.clientHeight;
     if (!W || !H) return;
-    // En celular basta con 1.5x: el canvas ocupa toda la pantalla y cada pixel cuesta
-    const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 600 ? 1.5 : 2);
+    // En celular basta con 1.25x: el canvas ocupa toda la pantalla y cada pixel cuesta
+    const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 600 ? 1.25 : 2);
     const points = opts.targets ? await opts.targets(W, H) : [];
     const size = opts.size?.(W, H) ?? 8;
     const freeSize = opts.freeSize?.(W, H) ?? size * 1.6;

@@ -143,7 +143,7 @@ export function createEngine(canvas: HTMLCanvasElement | OffscreenCanvas, cfg: E
     }
 
     if (cfg.stars) {
-      const n = Math.round((W * H) / 9000);
+      const n = Math.round((W * H) / (W < 600 ? 14000 : 9000));
       stars = Array.from({ length: n }, () => ({ x: rand(0, W), y: rand(0, H), r: rand(0.4, 1.6), ph: rand(0, 6.28) }));
     }
 

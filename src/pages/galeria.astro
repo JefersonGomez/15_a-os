@@ -81,7 +81,7 @@ import { evento } from '../config';
 </Layout>
 
 <script>
-  import { supabase, BUCKET, photoUrl, warnIfNotConfigured, type Photo } from '../lib/supabase';
+  import { supabase, BUCKET, photoUrl, setPhotoSrc, thumbPath, warnIfNotConfigured, type Photo } from '../lib/supabase';
   import { compressImage, extensionFor } from '../lib/images';
   import { el, getSavedName, saveName, timeAgo, toast } from '../lib/ui';
 
@@ -139,7 +139,7 @@ import { evento } from '../config';
     card.type = 'button';
     const img = el('img');
     img.alt = p.uploader ? `Foto de ${p.uploader}` : 'Foto de la fiesta';
-    img.src = photoUrl(p.path);
+    setPhotoSrc(img, p.path);
     card.appendChild(img);
     card.appendChild(el('p', 'cap', p.uploader ? `${p.uploader}` : 'Un invitado'));
     if (fresh) card.appendChild(el('span', 'ribbon', '¡Nueva!'));
@@ -196,10 +196,9 @@ import { evento } from '../config';
     btn.type = 'button';
     if (index % 11 === 0) btn.classList.add('big');
     const img = el('img');
-    img.src = photoUrl(p.path);
     img.alt = p.uploader ? `Foto de ${p.uploader}` : 'Foto de la fiesta';
     img.loading = 'lazy';
-    img.decoding = 'async';
+    setPhotoSrc(img, p.path);
     img.addEventListener('load', () => {
       if (btn.classList.contains('big')) return;
       const ratio = img.naturalWidth / img.naturalHeight;
@@ -285,6 +284,18 @@ import { evento } from '../config';
           cacheControl: '31536000',
         });
         if (up.error) throw up.error;
+        // Miniatura liviana para la galería (si falla, se muestra la foto completa)
+        try {
+          const mini = await compressImage(blob, 800, 0.8);
+          // GIF o formatos que el navegador no pudo procesar: sin miniatura
+          if (mini === blob || mini.type !== 'image/jpeg') throw new Error('formato sin miniatura');
+          await supabase.storage.from(BUCKET).upload(thumbPath(path), mini, {
+            contentType: 'image/jpeg',
+            cacheControl: '31536000',
+          });
+        } catch (err) {
+          console.warn('Sin miniatura', err);
+        }
         const { data, error } = await supabase
           .from('photos')
           .insert({ path, uploader })

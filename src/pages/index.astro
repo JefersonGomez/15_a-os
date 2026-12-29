@@ -203,7 +203,7 @@ const EMERALD = '#0b3d2e';
 
 <script>
   import { createSwarm, heartPoints } from '../lib/swarm';
-  import { supabase, photoUrl, type Photo, type Note } from '../lib/supabase';
+  import { supabase, setPhotoSrc, type Photo, type Note } from '../lib/supabase';
   import { el } from '../lib/ui';
 
   // ---------- Collage ----------
@@ -263,9 +263,9 @@ const EMERALD = '#0b3d2e';
     mosaic.replaceChildren(
       ...photos.map((p) => {
         const img = el('img');
-        img.src = photoUrl(p.path);
         img.alt = '';
         img.loading = 'lazy';
+        setPhotoSrc(img, p.path);
         return img;
       }),
     );

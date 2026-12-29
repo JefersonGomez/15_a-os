@@ -3,7 +3,7 @@
  * Una foto de celular de 5–10 MB queda en ~400 KB: sube rápido con datos móviles
  * y la galería carga ligera. Si el navegador no puede procesarla, se sube la original.
  */
-export async function compressImage(file: File, maxSide = 1920, quality = 0.85): Promise<Blob> {
+export async function compressImage(file: Blob, maxSide = 1920, quality = 0.85): Promise<Blob> {
   if (file.type === 'image/gif') return file; // conservar animación
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });

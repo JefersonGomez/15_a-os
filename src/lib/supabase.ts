@@ -30,6 +30,22 @@ export function photoUrl(path: string, download?: string): string {
   return supabase.storage.from(BUCKET).getPublicUrl(path, download ? { download } : undefined).data.publicUrl;
 }
 
+/** Miniatura (máx. 800 px) que se sube junto a cada foto: es la que se muestra en galerías. */
+export const thumbPath = (path: string) => `mini/${path.replace(/\.[^.]+$/, '')}.jpg`;
+
+/**
+ * Pone la miniatura en un <img>; si no existe (fotos subidas antes), usa la foto completa.
+ * Las fotos completas (1920 px) solo se cargan al abrirlas en grande.
+ */
+export function setPhotoSrc(img: HTMLImageElement, path: string) {
+  img.decoding = 'async';
+  img.onerror = () => {
+    img.onerror = null;
+    img.src = photoUrl(path);
+  };
+  img.src = photoUrl(thumbPath(path));
+}
+
 /** Muestra un aviso si faltan las claves de Supabase. */
 export function warnIfNotConfigured(container: HTMLElement | null) {
   if (configured || !container) return;

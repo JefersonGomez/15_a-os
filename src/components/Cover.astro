@@ -43,17 +43,21 @@ import { fechaLarga, horaTexto } from '../lib/fecha';
     stars: true,
     free: 9,
     maxDelay: 2.8,
-    size: (w, h) => Math.max(5.5, geo(w, h).fontSize * 0.03),
+    size: (w, h) => Math.max(5.5, geo(w, h).fontSize * 0.03) * (w < 600 ? 1.2 : 1),
     freeSize: (w, h) => Math.max(10, geo(w, h).fontSize * 0.055),
     targets: async (w, h) => {
       const { fontSize, cy } = geo(w, h);
       cover.style.setProperty('--xv-bottom', `${cy + fontSize * 0.42}px`);
       try {
-        await document.fonts.load(`600 ${Math.round(fontSize)}px Cinzel`);
+        // Espera la fuente, pero como mucho 1.5 s (con datos móviles lentos no se queda en blanco)
+        await Promise.race([
+          document.fonts.load(`600 ${Math.round(fontSize)}px Cinzel`),
+          new Promise((r) => setTimeout(r, 1500)),
+        ]);
       } catch {
         /* usa la fuente de respaldo */
       }
-      const count = w < 600 ? 150 : 190;
+      const count = w < 600 ? 105 : 190;
       return textPoints('XV', `600 ${fontSize}px Cinzel, serif`, w / 2, cy, w, h, count, fontSize * 0.03);
     },
   });
