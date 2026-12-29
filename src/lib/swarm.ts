@@ -102,8 +102,8 @@ export function createSwarm(opts: SwarmOptions) {
   }
 
   async function layout() {
-    // En celulares (pantallas de 3x) basta con 2x; en pantallas chicas, 1.75x
-    dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 600 ? 1.75 : 2);
+    // En celular basta con 1.5x: el canvas ocupa toda la pantalla y cada pixel cuesta
+    dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 600 ? 1.5 : 2);
     W = canvas.clientWidth;
     H = canvas.clientHeight;
     if (!W || !H) return;

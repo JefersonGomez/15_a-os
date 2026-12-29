@@ -51,13 +51,15 @@ const enGaleria = path === '/galeria';
   let ticking = false;
   function onScroll() {
     const y = window.scrollY;
+    // Primero se leen posiciones y después se cambian clases (evita recalcular el diseño dos veces por cuadro)
+    const current = spyRead();
     header.classList.toggle('scrolled', y > 40);
     const goingDown = y > lastY + 4;
     const goingUp = y < lastY - 4;
     if (goingDown && y > 320) header.classList.add('hide');
     else if (goingUp || y < 320) header.classList.remove('hide');
     if (Math.abs(y - lastY) > 4) lastY = y;
-    spy();
+    if (current) setActive(current);
     ticking = false;
   }
   window.addEventListener(
@@ -102,15 +104,19 @@ const enGaleria = path === '/galeria';
     .map((a) => ({ a, el: document.getElementById(a.dataset.spy!) }))
     .filter((t): t is { a: HTMLAnchorElement; el: HTMLElement } => Boolean(t.el));
 
-  function spy() {
-    if (!spyTargets.length) return;
+  function spyRead(): HTMLAnchorElement | null {
+    if (!spyTargets.length) return null;
     const mid = window.innerHeight * 0.4;
     let current: HTMLAnchorElement | null = null;
     for (const t of spyTargets) {
       const r = t.el.getBoundingClientRect();
       if (r.top <= mid && r.bottom > mid) current = t.a;
     }
-    setActive(current ?? spyTargets[0].a);
+    return current ?? spyTargets[0].a;
+  }
+  function spy() {
+    const c = spyRead();
+    if (c) setActive(c);
   }
 
   // Posición inicial sin animación, después ya se desliza

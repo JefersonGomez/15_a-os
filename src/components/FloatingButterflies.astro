@@ -3,28 +3,28 @@
 // pero sin bloquear toques ni clics.
 ---
 
-<canvas id="floaters" class="floaters" aria-hidden="true"></canvas>
+<div id="floaters" class="floaters" aria-hidden="true"></div>
 
 <script>
-  import { createSwarm } from '../lib/swarm';
+  import { createFloaters } from '../lib/floaters';
 
-  const canvas = document.getElementById('floaters') as HTMLCanvasElement;
-  createSwarm({
-    canvas,
-    free: window.innerWidth < 600 ? 4 : 7,
-    freeSize: (w) => (w < 600 ? 11 : 14),
-    pointerTarget: window,
-    alpha: 0.92,
-  });
+  const small = window.innerWidth < 600;
+  createFloaters(document.getElementById('floaters')!, small ? 4 : 7, small ? 11 : 14);
 </script>
 
 <style>
   .floaters {
     position: fixed;
     inset: 0;
-    width: 100vw;
-    height: 100vh;
     pointer-events: none;
     z-index: 45;
+    overflow: hidden;
+    contain: strict;
+  }
+  .floaters :global(canvas) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
   }
 </style>

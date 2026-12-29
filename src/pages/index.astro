@@ -517,16 +517,11 @@ const EMERALD = '#0b3d2e';
     background-image:
       radial-gradient(ellipse at center, rgba(4, 31, 23, 0.35), rgba(4, 31, 23, 0.85) 75%),
       linear-gradient(180deg, rgba(8, 46, 35, 0.55), rgba(11, 61, 46, 0.7)),
-      image-set(url('/collage-eva.webp') type('image/webp'), url('/collage-eva.jpg') type('image/jpeg'));
+      url('/collage-eva-tinte.webp');
+    /* La imagen ya viene teñida de verde (antes se mezclaba en vivo con luminosity, caro al hacer scroll) */
     background-size: cover, cover, cover;
     background-position: center, center, center 35%;
-    background-blend-mode: normal, normal, luminosity;
     overflow: hidden;
-  }
-  @media (min-width: 900px) and (hover: hover) {
-    .story {
-      background-attachment: scroll, scroll, fixed; /* efecto parallax */
-    }
   }
   .story-inner {
     position: relative;
@@ -536,8 +531,7 @@ const EMERALD = '#0b3d2e';
     border: 1px solid rgba(212, 175, 90, 0.55);
     outline: 1px solid rgba(212, 175, 90, 0.3);
     outline-offset: 8px;
-    background: rgba(4, 31, 23, 0.45);
-    backdrop-filter: blur(3px);
+    background: rgba(4, 31, 23, 0.55);
   }
   .story-p {
     font-family: var(--font-serif);
