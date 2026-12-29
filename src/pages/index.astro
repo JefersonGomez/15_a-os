@@ -65,29 +65,29 @@ const EMERALD = '#0b3d2e';
 
     <!-- ============ El gran día ============ -->
     <Wave fill={EMERALD} flip />
+    <!-- Sección estática a propósito: sin destellos, sin apariciones ni desenfoques (en celular se trababa) -->
     <section class="sec emerald day-sec" id="gran-dia">
-      <Sparkles count={22} seed={7} />
       <div class="wrap">
-        <header class="sec-head reveal">
+        <header class="sec-head">
           <p class="eyebrow light">Save the date</p>
           <h2 class="script-title light">El gran día</h2>
         </header>
 
         <div class="info-row">
-          <article class="info-card reveal">
+          <article class="info-card">
             <Icon name="calendario" size={40} />
             <p class="info-label">Fecha</p>
             <p class="info-main">{diaSemana}</p>
             <p class="info-big">{String(dia).padStart(2, '0')}</p>
             <p class="info-main">de {nombreMes}</p>
           </article>
-          <article class="info-card reveal" style="--delay:.1s">
+          <article class="info-card">
             <Icon name="reloj" size={40} />
             <p class="info-label">Hora</p>
             <p class="info-big hour">{horaTexto}</p>
             <p class="info-main">{anio}</p>
           </article>
-          <article class="info-card reveal" style="--delay:.2s">
+          <article class="info-card">
             <Icon name="ubicacion" size={40} />
             <p class="info-label">Lugar</p>
             <p class="info-script">{evento.lugar.nombre}</p>
@@ -97,7 +97,7 @@ const EMERALD = '#0b3d2e';
         </div>
 
         <div class="day-bottom">
-          <div class="countdown reveal">
+          <div class="countdown">
             <p class="script-title light small">Solo faltan</p>
             <div class="cd" id="countdown" data-iso={evento.fechaISO}>
               <div><strong data-u="d">00</strong><span>días</span></div>
@@ -108,7 +108,7 @@ const EMERALD = '#0b3d2e';
             <p class="cd-done" id="cd-done" hidden>¡Hoy es la gran noche!</p>
           </div>
 
-          <div class="calendar reveal">
+          <div class="calendar">
             <p class="cal-month">{nombreMes} {anio}</p>
             <div class="cal">
               {semana.map((d) => <span class="cal-h">{d}</span>)}
@@ -606,16 +606,11 @@ const EMERALD = '#0b3d2e';
     text-align: center;
     padding: 30px 20px;
     border-radius: 24px;
-    background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+    /* Fondo sólido (sin backdrop-filter) y sin transiciones: tarjeta totalmente estática */
+    background: linear-gradient(160deg, #0f4a39, #0a3a2c);
     border: 1px solid rgba(212, 175, 90, 0.45);
-    backdrop-filter: blur(4px);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
     color: var(--gold-light);
-    transition: transform 0.4s ease, opacity 0.9s ease, box-shadow 0.4s ease;
-  }
-  .info-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.35);
   }
   .info-label {
     font-size: 0.72rem;
@@ -765,12 +760,6 @@ const EMERALD = '#0b3d2e';
     position: absolute;
     color: var(--gold);
     fill: var(--gold);
-    animation: pulse 1.8s ease-in-out infinite;
-  }
-  @keyframes pulse {
-    50% {
-      transform: scale(1.15);
-    }
   }
 
   /* ---------- Comparte ---------- */

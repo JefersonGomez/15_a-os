@@ -276,6 +276,14 @@ import { evento } from '../config';
 </script>
 
 <style>
+  /* En celular sin desenfoque de fondo: detrás hay destellos animados y se recalcularía en cada cuadro */
+  @media (hover: none), (max-width: 899px) {
+    .note-form {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      background: rgba(6, 38, 29, 0.88) !important;
+    }
+  }
   /* ================= EN VIVO ================= */
   .live {
     position: relative;
