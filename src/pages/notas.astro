@@ -484,6 +484,12 @@ import { evento } from '../config';
     transform: translateY(-30px) rotate(calc(var(--r) + 3deg)) scale(0.97);
     filter: blur(6px);
   }
+  @media (hover: none), (max-width: 899px) {
+    .stage :global(.big-note:not(.in):not(#stage-empty)),
+    .stage :global(.big-note.out) {
+      filter: none;
+    }
+  }
   .stage :global(.big-note::before) {
     content: '“';
     position: absolute;

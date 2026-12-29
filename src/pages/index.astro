@@ -91,6 +91,7 @@ const EMERALD = '#0b3d2e';
             <Icon name="ubicacion" size={40} />
             <p class="info-label">Lugar</p>
             <p class="info-script">{evento.lugar.nombre}</p>
+            {evento.lugar.direccion && <p class="info-main">{evento.lugar.direccion}</p>}
             <a class="chip" href={mapa} target="_blank" rel="noopener">Ver en el mapa →</a>
           </article>
         </div>

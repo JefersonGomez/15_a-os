@@ -1,4 +1,4 @@
-import { drawButterfly, PALETTES, type Palette } from './butterfly';
+import { drawButterfly, butterflySprites, PALETTES, SPRITE_EXT, SPRITE_FRAMES, type Palette } from './butterfly';
 
 export interface Point {
   x: number;
@@ -38,6 +38,7 @@ interface Bug {
   angle: number;
   free: boolean;
   wander: number;
+  sprites: HTMLCanvasElement[];
 }
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -51,6 +52,7 @@ export function createSwarm(opts: SwarmOptions) {
 
   let W = 0;
   let H = 0;
+  let dpr = 1;
   let bugs: Bug[] = [];
   let stars: { x: number; y: number; r: number; ph: number }[] = [];
   let t = 0;
@@ -92,6 +94,7 @@ export function createSwarm(opts: SwarmOptions) {
       angle: 0,
       free,
       wander: 0,
+      sprites: [],
     };
     spawnOffscreen(b);
     if (free) newWanderTarget(b);
@@ -99,7 +102,8 @@ export function createSwarm(opts: SwarmOptions) {
   }
 
   async function layout() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // En celulares (pantallas de 3x) basta con 2x; en pantallas chicas, 1.75x
+    dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 600 ? 1.75 : 2);
     W = canvas.clientWidth;
     H = canvas.clientHeight;
     if (!W || !H) return;
@@ -116,6 +120,10 @@ export function createSwarm(opts: SwarmOptions) {
       for (let i = 0; i < (opts.free ?? 0); i++) bugs.push(makeBug(true, freeSize * rand(0.85, 1.15)));
       built = true;
     }
+    // Sprites: uno por paleta y grupo, al tamaño más grande del grupo
+    const figRes = size * 1.25 * dpr;
+    const freeRes = freeSize * 1.15 * dpr;
+    for (const b of bugs) b.sprites = butterflySprites(b.pal, b.free ? freeRes : figRes);
     // (Re)asignar destinos
     let i = 0;
     for (const b of bugs) {
@@ -239,11 +247,20 @@ export function createSwarm(opts: SwarmOptions) {
   function draw() {
     ctx.clearRect(0, 0, W, H);
     if (stars.length) drawStars();
+    ctx.globalAlpha = alpha;
+    const lastFrame = SPRITE_FRAMES - 1;
     for (const b of bugs) {
       if (t < b.delay) continue;
       const open = 0.5 + 0.5 * Math.sin(b.phase);
-      drawButterfly(ctx, b.x, b.y, b.size, b.angle, open, b.pal, alpha);
+      const img = b.sprites[Math.round(open * lastFrame)];
+      const c = Math.cos(b.angle) * dpr;
+      const s = Math.sin(b.angle) * dpr;
+      ctx.setTransform(c, s, -s, c, b.x * dpr, b.y * dpr);
+      const e = SPRITE_EXT * b.size;
+      ctx.drawImage(img, -e, -e, e * 2, e * 2);
     }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
   }
 
   function frame(now: number) {

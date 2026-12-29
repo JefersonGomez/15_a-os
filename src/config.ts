@@ -11,8 +11,9 @@ export const evento = {
 
   lugar: {
     nombre: 'Salón Escuela El Carmen',
+    direccion: 'El Carmen Sur, Pocora, Limón',
     /** Enlace de Google Maps (opcional). Si lo dejas vacío se busca el nombre del salón. */
-    mapa: '',
+    mapa: 'https://www.google.com/maps/search/?api=1&query=597W%2B6WM%20Pocora%2C%20Lim%C3%B3n%2C%20Costa%20Rica',
   },
 
   bienvenida: [

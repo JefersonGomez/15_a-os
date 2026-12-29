@@ -129,3 +129,28 @@ export function drawButterfly(
 
   ctx.restore();
 }
+
+/* ---------- Sprites pre-dibujados ----------
+ * Dibujar cada mariposa con curvas y degradados en cada cuadro es caro en celulares.
+ * En su lugar se dibuja una vez cada paleta en varias aperturas de ala y luego solo
+ * se copia la imagen (drawImage), que es muchísimo más rápido. */
+export const SPRITE_EXT = 1.12; // medio ancho del sprite en unidades de ala
+export const SPRITE_FRAMES = 12;
+const spriteCache = new Map<string, HTMLCanvasElement[]>();
+
+export function butterflySprites(p: Palette, res: number): HTMLCanvasElement[] {
+  res = Math.max(8, Math.round(res));
+  const key = `${PALETTES.indexOf(p)}:${res}`;
+  let frames = spriteCache.get(key);
+  if (frames) return frames;
+  const px = Math.ceil(2 * SPRITE_EXT * res);
+  frames = [];
+  for (let f = 0; f < SPRITE_FRAMES; f++) {
+    const c = document.createElement('canvas');
+    c.width = c.height = px;
+    drawButterfly(c.getContext('2d')!, px / 2, px / 2, res, 0, f / (SPRITE_FRAMES - 1), p, 1);
+    frames.push(c);
+  }
+  spriteCache.set(key, frames);
+  return frames;
+}

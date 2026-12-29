@@ -139,6 +139,13 @@ import { fechaLarga, horaTexto } from '../lib/fecha';
     border: 1px solid rgba(236, 213, 148, 0.55);
     backdrop-filter: blur(6px);
   }
+  @media (hover: none), (max-width: 899px) {
+    /* Sin desenfoque sobre el canvas animado: en celular se recalcula en cada cuadro */
+    .btn-glass {
+      backdrop-filter: none;
+      background: rgba(4, 31, 23, 0.55);
+    }
+  }
   .btn-glass:hover {
     background: rgba(255, 255, 255, 0.14);
   }

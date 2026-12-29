@@ -403,6 +403,12 @@ import { evento } from '../config';
     opacity: 0.22;
     animation: drift 40s ease-in-out infinite alternate;
   }
+  @media (hover: none), (max-width: 899px) {
+    .live::before {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+  }
   .live::after {
     content: '';
     position: absolute;
