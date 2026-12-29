@@ -15,6 +15,8 @@ export interface EngineConfig {
   alpha: number;
   maxDelay: number;
   reduced: boolean;
+  /** Celular: a 30 cuadros/s una vez que la figura ya se formó. */
+  lowPower?: boolean;
 }
 
 export interface Layout {
@@ -254,7 +256,16 @@ export function createEngine(canvas: HTMLCanvasElement | OffscreenCanvas, cfg: E
     ctx.globalAlpha = 1;
   }
 
+  let skip = false;
   function frame(now: number) {
+    // Modo ahorro: tras la entrada (5 s) se dibuja un cuadro sí y otro no
+    if (cfg.lowPower && t > 5) {
+      skip = !skip;
+      if (skip) {
+        frameId = raf(frame);
+        return;
+      }
+    }
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
     t += dt;

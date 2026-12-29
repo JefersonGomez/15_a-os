@@ -12,7 +12,7 @@
   const small = window.innerWidth < 600;
   // En PC (mouse) se apartan del cursor; en pantallas táctiles vuelan en el compositor para no trabarse
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) createFloaters(box, 7, 14);
-  else createCompositorFloaters(box, small ? 4 : 6, small ? 11 : 13);
+  else createCompositorFloaters(box, small ? 3 : 5, small ? 11 : 13);
 </script>
 
 <style>

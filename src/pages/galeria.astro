@@ -394,6 +394,18 @@ import { evento } from '../config';
       -webkit-backdrop-filter: none !important;
       background: rgba(6, 38, 29, 0.88) !important;
     }
+    /* Punto "en vivo" quieto (su pulso repintaba en cada cuadro) */
+    .dot {
+      animation: none !important;
+    }
+    /* Polaroids: sin filtro de brillo y con sombras más livianas */
+    .stage :global(.polaroid) {
+      filter: none !important;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4), 0 2px 0 rgba(212, 175, 90, 0.5) inset !important;
+    }
+    .poster {
+      box-shadow: 0 16px 36px rgba(11, 61, 46, 0.16) !important;
+    }
   }
   /* ================= EN VIVO ================= */
   .live {

@@ -411,8 +411,12 @@ label.field {
 /* =========================================================
    Transiciones suaves entre páginas (View Transitions nativas)
    ========================================================= */
-@view-transition {
-  navigation: auto;
+/* Solo en PC: en celular la transición entre páginas (captura de toda la pantalla) hace que
+   la navegación se sienta pegada. Allí la página nueva aparece directo. */
+@media (min-width: 900px) and (hover: hover) {
+  @view-transition {
+    navigation: auto;
+  }
 }
 ::view-transition-old(root) {
   animation: vt-out 0.42s cubic-bezier(0.4, 0, 0.2, 1) both;

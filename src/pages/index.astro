@@ -203,7 +203,7 @@ const EMERALD = '#0b3d2e';
 
 <script>
   import { createSwarm, heartPoints } from '../lib/swarm';
-  import { supabase, setPhotoSrc, type Photo, type Note } from '../lib/supabase';
+  import { select, setPhotoSrc, configured, type Photo, type Note } from '../lib/photos';
   import { el } from '../lib/ui';
 
   // ---------- Collage ----------
@@ -252,13 +252,11 @@ const EMERALD = '#0b3d2e';
   const notesBox = document.getElementById('notes-preview')!;
 
   async function loadPhotos() {
-    if (!supabase) return;
-    const { data, count } = await supabase
-      .from('photos')
-      .select('id, created_at, path, uploader', { count: 'exact' })
-      .order('created_at', { ascending: false })
-      .limit(6);
-    const photos = (data ?? []) as Photo[];
+    const { rows: photos, count } = await select<Photo>(
+      'photos',
+      'select=id,created_at,path,uploader&order=created_at.desc&limit=6',
+      true,
+    );
     if (!photos.length) return;
     mosaic.replaceChildren(
       ...photos.map((p) => {
@@ -274,13 +272,7 @@ const EMERALD = '#0b3d2e';
   }
 
   async function loadNotes() {
-    if (!supabase) return;
-    const { data } = await supabase
-      .from('notes')
-      .select('id, created_at, name, message, color')
-      .order('created_at', { ascending: false })
-      .limit(2);
-    const notes = (data ?? []) as Note[];
+    const { rows: notes } = await select<Note>('notes', 'select=id,created_at,name,message,color&order=created_at.desc&limit=2');
     if (!notes.length) return;
     notesBox.replaceChildren(
       ...notes.map((n) => {
@@ -292,13 +284,29 @@ const EMERALD = '#0b3d2e';
     );
   }
 
-  loadPhotos();
-  loadNotes();
-  supabase
-    ?.channel('home-live')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos' }, loadPhotos)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notes' }, loadNotes)
-    .subscribe();
+  // Sin la librería de Supabase (pesada): consultas directas y livianas cuando la sección se
+  // acerca, y se refresca cada 20 s mientras está en pantalla.
+  let shareVisible = false;
+  let refreshTimer = 0;
+  function refresh() {
+    loadPhotos();
+    loadNotes();
+  }
+  if (configured) {
+    let loaded = false;
+    new IntersectionObserver(
+      (entries) => {
+        shareVisible = entries.some((e) => e.isIntersecting);
+        if (shareVisible && !loaded) {
+          loaded = true;
+          refresh();
+        }
+        clearInterval(refreshTimer);
+        if (shareVisible) refreshTimer = window.setInterval(() => !document.hidden && refresh(), 20000);
+      },
+      { rootMargin: '900px 0px' },
+    ).observe(mosaic);
+  }
 
   // ---------- Mariposas del cierre: corazón ----------
   const closing = document.getElementById('closing-canvas') as HTMLCanvasElement;
@@ -435,6 +443,18 @@ const EMERALD = '#0b3d2e';
     border-radius: 50%;
     border: 1px dashed rgba(212, 175, 90, 0.6);
     animation: spin-slow 60s linear infinite;
+  }
+  @media (hover: none), (max-width: 899px) {
+    .oval-ring {
+      animation: none;
+    }
+    /* El navegador no dibuja estas secciones hasta que se acercan a la pantalla */
+    .share-sec,
+    .card-sec,
+    .closing {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 900px;
+    }
   }
   @keyframes spin-slow {
     to {

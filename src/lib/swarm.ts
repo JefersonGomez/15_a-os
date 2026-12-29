@@ -32,6 +32,7 @@ export function createSwarm(opts: SwarmOptions) {
     alpha: opts.alpha ?? 1,
     maxDelay: opts.maxDelay ?? 2.6,
     reduced,
+    lowPower: window.innerWidth < 900 || matchMedia('(hover: none)').matches,
   };
 
   let send: (m: EngineMsg) => void;
