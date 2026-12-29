@@ -163,7 +163,6 @@ import { evento } from '../config';
   function card(n: Note, i: number) {
     const article = el('article', `note note-${n.color}`);
     article.style.setProperty('--r', `${((i * 37) % 7) - 3}deg`);
-    article.style.setProperty('--d', `${Math.min(i, 12) * 60}ms`);
     article.appendChild(el('span', 'pin'));
     article.appendChild(el('p', 'note-msg', n.message));
     const foot = el('footer');
@@ -178,14 +177,17 @@ import { evento } from '../config';
   // Aparición escalonada al entrar en pantalla
   const io = new IntersectionObserver(
     (entries) => {
+      // El escalonado es solo entre las notas que entran juntas, no según su posición en la lista
+      let k = 0;
       for (const e of entries) {
         if (e.isIntersecting) {
+          (e.target as HTMLElement).style.setProperty('--d', `${Math.min(k++, 6) * 70}ms`);
           e.target.classList.add('in');
           io.unobserve(e.target);
         }
       }
     },
-    { threshold: 0.1 },
+    { threshold: 0, rootMargin: '0px 0px 8% 0px' },
   );
 
   function add(n: Note, isNew = false) {
@@ -700,8 +702,8 @@ import { evento } from '../config';
     opacity: 0;
     translate: 0 30px;
     transition:
-      opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d),
-      translate 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d),
+      opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms),
+      translate 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms),
       transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 0.5s;
   }

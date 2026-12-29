@@ -81,13 +81,13 @@ const EMERALD = '#0b3d2e';
             <p class="info-big">{String(dia).padStart(2, '0')}</p>
             <p class="info-main">de {nombreMes}</p>
           </article>
-          <article class="info-card reveal" style="transition-delay:.12s">
+          <article class="info-card reveal" style="--delay:.1s">
             <Icon name="reloj" size={40} />
             <p class="info-label">Hora</p>
             <p class="info-big hour">{horaTexto}</p>
             <p class="info-main">{anio}</p>
           </article>
-          <article class="info-card reveal" style="transition-delay:.24s">
+          <article class="info-card reveal" style="--delay:.2s">
             <Icon name="ubicacion" size={40} />
             <p class="info-label">Lugar</p>
             <p class="info-script">{evento.lugar.nombre}</p>
@@ -150,7 +150,7 @@ const EMERALD = '#0b3d2e';
             </div>
           </a>
 
-          <a class="feature reveal" href="/notas" style="transition-delay:.12s">
+          <a class="feature reveal" href="/notas" style="--delay:.1s">
             <div class="notes-preview" id="notes-preview">
               <blockquote class="mini-note">
                 <p>Aquí aparecerán los mensajes que me dejen esta noche…</p>
@@ -173,7 +173,7 @@ const EMERALD = '#0b3d2e';
       <Sparkles count={18} seed={19} />
       <div class="wrap card-grid">
         <figure class="invite reveal">
-          <img src="/invitacion.jpg" alt={`Invitación a los XV años de ${evento.nombre} ${evento.apellido}`} loading="lazy" width="1054" height="1492" />
+          <img src="/invitacion-web.webp" alt={`Invitación a los XV años de ${evento.nombre} ${evento.apellido}`} loading="lazy" decoding="async" width="800" height="1132" />
         </figure>
         <div class="card-text">
           <Icon name="corazon" size={30} class="gold reveal" />
@@ -241,7 +241,8 @@ const EMERALD = '#0b3d2e';
         }
       }
     },
-    { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },
+    // Se activa justo antes de que el elemento entre en pantalla, sin importar su alto
+    { threshold: 0, rootMargin: '0px 0px 6% 0px' },
   );
   document.querySelectorAll('.reveal').forEach((n) => io.observe(n));
 

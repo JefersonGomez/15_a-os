@@ -393,12 +393,21 @@ label.field {
 /* ---------- Aparición al hacer scroll ---------- */
 .reveal {
   opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.9s ease, transform 0.9s ease;
+  transform: translateY(18px);
+  /* Curva que arranca rápido: el contenido se ve casi de inmediato */
+  transition:
+    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .reveal.in {
   opacity: 1;
   transform: none;
+}
+/* Escalonado solo en PC (en celular las tarjetas van una debajo de otra) */
+@media (min-width: 900px) {
+  .reveal {
+    transition-delay: var(--delay, 0s);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .reveal {
