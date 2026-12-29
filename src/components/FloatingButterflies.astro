@@ -6,10 +6,13 @@
 <div id="floaters" class="floaters" aria-hidden="true"></div>
 
 <script>
-  import { createFloaters } from '../lib/floaters';
+  import { createFloaters, createCompositorFloaters } from '../lib/floaters';
 
+  const box = document.getElementById('floaters')!;
   const small = window.innerWidth < 600;
-  createFloaters(document.getElementById('floaters')!, small ? 4 : 7, small ? 11 : 14);
+  // En PC (mouse) se apartan del cursor; en pantallas táctiles vuelan en el compositor para no trabarse
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) createFloaters(box, 7, 14);
+  else createCompositorFloaters(box, small ? 4 : 6, small ? 11 : 13);
 </script>
 
 <style>
@@ -21,10 +24,31 @@
     overflow: hidden;
     contain: strict;
   }
-  .floaters :global(canvas) {
+  .floaters :global(canvas),
+  .floaters :global(.fly) {
     position: absolute;
     top: 0;
     left: 0;
     will-change: transform;
+  }
+  .floaters :global(.fly canvas) {
+    position: static;
+    display: block;
+  }
+  .floaters :global(.flap) {
+    animation: flap 0.14s ease-in-out infinite alternate;
+  }
+  @keyframes flap {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0.18);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .floaters :global(.flap) {
+      animation: none;
+    }
   }
 </style>

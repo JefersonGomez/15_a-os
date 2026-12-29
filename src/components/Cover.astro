@@ -9,7 +9,7 @@ import { fechaLarga, horaTexto } from '../lib/fecha';
     <p class="cover-kicker">{evento.titulo}</p>
     <h1 class="cover-name">{evento.nombre}</h1>
     <p class="cover-last">{evento.apellido}</p>
-    <p class="cover-date">{fechaLarga} · {horaTexto}</p>
+    <p class="cover-date"><span class="nw">{fechaLarga}</span> <span class="sep">·</span> <span class="nw">{horaTexto}</span></p>
     <div class="cover-actions">
       <a class="btn btn-gold" href="/galeria">
         <svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm8 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" /></svg>
@@ -60,6 +60,18 @@ import { fechaLarga, horaTexto } from '../lib/fecha';
 </script>
 
 <style>
+  .cover-date .nw {
+    white-space: nowrap;
+  }
+  /* En pantallas angostas: fecha en una línea y la hora debajo, sin cortar "p. m." */
+  @media (max-width: 480px) {
+    .cover-date .sep {
+      display: none;
+    }
+    .cover-date .nw {
+      display: block;
+    }
+  }
   .cover {
     position: relative;
     height: 100svh;

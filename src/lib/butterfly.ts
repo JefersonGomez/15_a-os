@@ -136,9 +136,19 @@ export function drawButterfly(
  * se copia la imagen (drawImage), que es muchísimo más rápido. */
 export const SPRITE_EXT = 1.12; // medio ancho del sprite en unidades de ala
 export const SPRITE_FRAMES = 12;
-const spriteCache = new Map<string, HTMLCanvasElement[]>();
+type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
+const spriteCache = new Map<string, AnyCanvas[]>();
 
-export function butterflySprites(p: Palette, res: number): HTMLCanvasElement[] {
+/** Canvas fuera del DOM: funciona también dentro de un Web Worker. */
+export function makeCanvas(w: number, h: number): AnyCanvas {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+export function butterflySprites(p: Palette, res: number): AnyCanvas[] {
   res = Math.max(8, Math.round(res));
   const key = `${PALETTES.indexOf(p)}:${res}`;
   let frames = spriteCache.get(key);
@@ -146,9 +156,9 @@ export function butterflySprites(p: Palette, res: number): HTMLCanvasElement[] {
   const px = Math.ceil(2 * SPRITE_EXT * res);
   frames = [];
   for (let f = 0; f < SPRITE_FRAMES; f++) {
-    const c = document.createElement('canvas');
-    c.width = c.height = px;
-    drawButterfly(c.getContext('2d')!, px / 2, px / 2, res, 0, f / (SPRITE_FRAMES - 1), p, 1);
+    const c = makeCanvas(px, px);
+    const cx = c.getContext('2d') as CanvasRenderingContext2D;
+    drawButterfly(cx, px / 2, px / 2, res, 0, f / (SPRITE_FRAMES - 1), p, 1);
     frames.push(c);
   }
   spriteCache.set(key, frames);

@@ -711,6 +711,29 @@ import { evento } from '../config';
     opacity: 1;
     translate: 0 0;
   }
+  @supports (animation-timeline: view()) {
+    .wall :global(.note:not(.pop)) {
+      opacity: 1;
+      translate: 0 0;
+      animation: note-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 50%;
+    }
+  }
+  @keyframes note-in {
+    from {
+      opacity: 0;
+      translate: 0 30px;
+    }
+  }
+  @supports not (animation-timeline: view()) {
+    @media (hover: none), (max-width: 899px) {
+      .wall :global(.note) {
+        opacity: 1;
+        translate: 0 0;
+      }
+    }
+  }
   .wall :global(.note:hover) {
     transform: rotate(0deg) scale(1.03);
     box-shadow: 0 24px 50px rgba(11, 61, 46, 0.25);
